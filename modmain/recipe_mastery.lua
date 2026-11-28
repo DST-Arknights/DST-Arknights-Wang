@@ -42,6 +42,9 @@ local function CanPair(a, b)
       and b:IsValid()
       and not a:HasTag("playerghost")
       and not b:HasTag("playerghost")
+      and b.sg ~= nil
+      and not b.sg:HasStateTag("busy")
+      and b.sg.currentstate.name ~= PARTNER_STATE
       and a.components.recipe_mastery ~= nil
       and b.components.recipe_mastery ~= nil
 end
@@ -69,26 +72,19 @@ local function GetExchangeMode(wang, target)
     return nil
   end
 
-  local wang_has_extra = false
   for _, name in ipairs(wang_mastery:GetRecipeListByState(RECIPE_MASTERY_STATE.MASTERED)) do
     if target_mastery:GetState(name) ~= RECIPE_MASTERY_STATE.MASTERED then
-      wang_has_extra = true
-      break
+      return "teach"
     end
   end
 
-  local target_has_extra = false
   for _, name in ipairs(target_mastery:GetRecipeListByState(RECIPE_MASTERY_STATE.MASTERED)) do
     if wang_mastery:GetState(name) ~= RECIPE_MASTERY_STATE.MASTERED then
-      target_has_extra = true
-      break
+      return "ask"
     end
   end
 
-  if not wang_has_extra and not target_has_extra then
-    return nil
-  end
-  return wang_has_extra and "teach" or "ask"
+  return nil
 end
 
 local function TeachRandomRecipe(teacher, student)
@@ -96,8 +92,7 @@ local function TeachRandomRecipe(teacher, student)
   if #candidates == 0 then
     return false
   end
-  student.components.recipe_mastery:MasterRecipe(candidates[math.random(#candidates)])
-  return true
+  return student.components.recipe_mastery:MasterRecipe(candidates[math.random(#candidates)])
 end
 
 local SANITY_DRAIN_KEY = "wang_recipe_exchange"

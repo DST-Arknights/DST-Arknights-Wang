@@ -41,8 +41,8 @@ local function NuzzleOwner(inst)
   return BufferedAction(inst, leader, ACTIONS.NUZZLE)
 end
 
-local function CanPlayWith(target, owner)
-  return target ~= owner and target:IsValid() and target:HasTag("kitcoon")
+local function CanPlayWith(target, inst, owner)
+  return target ~= inst and target ~= owner and target:IsValid() and target:HasTag("kitcoon")
     and not target:HasTag("busy") and target:IsOnPassablePoint()
     and (target.components.sleeper == nil or not target.components.sleeper:IsAsleep())
 end
@@ -55,7 +55,7 @@ local function FindPlaymate(inst)
   end
   local center = owner or inst
   return FindEntity(center, PLAYFUL_FIND_DIST,
-    function(ent) return CanPlayWith(ent, owner or inst) end,
+    function(ent) return CanPlayWith(ent, inst, owner) end,
     nil, { "busy" }, { "kitcoon" })
 end
 

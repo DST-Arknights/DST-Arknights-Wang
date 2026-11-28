@@ -82,6 +82,7 @@ local states = {
     tags = { "busy", "canrotate" },
     onenter = function(inst)
       inst.Physics:Stop()
+      inst:PerformBufferedAction()
       local leader = inst.components.follower:GetLeader()
       if leader ~= nil then
         inst:ForceFacePoint(leader.Transform:GetWorldPosition())
@@ -118,6 +119,9 @@ local states = {
       end
       inst.AnimState:PlayAnimation("emote_cute", false)
     end,
+    timeline = {
+      TimeEvent(39 * FRAMES, function(inst) inst:PerformBufferedAction() end),
+    },
     events = {
       EventHandler("animover", GoToIdle),
     },
@@ -133,6 +137,9 @@ local states = {
       end
       inst.AnimState:PlayAnimation("emote_cute", false)
     end,
+    timeline = {
+      TimeEvent(28 * FRAMES, function(inst) inst:PerformBufferedAction() end),
+    },
     events = {
       EventHandler("animover", GoToIdle),
     },

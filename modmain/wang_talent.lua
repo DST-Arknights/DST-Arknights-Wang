@@ -50,8 +50,10 @@ local function StartZhuzi(talent)
   local inst = talent.inst
   local params = talent:GetLevelParams()
   talent._zhuzi_task = inst:DoPeriodicTask(params.interval, function()
-    -- 玩家死亡/幽灵等无背包时不生成
-    if not inst:IsValid() or inst.components.inventory == nil then
+    -- 死亡及幽灵仍保留 inventory 组件，需单独暂停生成。
+    if not inst:IsValid() or inst.components.inventory == nil
+        or inst:HasTag("playerghost")
+        or (inst.components.health ~= nil and inst.components.health:IsDead()) then
       return
     end
     local item = SpawnPrefab("piece")

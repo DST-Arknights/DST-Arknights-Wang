@@ -45,7 +45,7 @@ local PROX_MUST_TAGS = { "_combat" }
 -- 注意：不能照抄 mine 组件的 "flying" 排除。龙蝇常驻 "flying"（dragonfly.lua 与
 -- ignorewalkableplatformdrowning 一起添加），整表排除会让巨型 boss 永远踩不到陷阱。
 -- 这里只把真正的小型飞空单位排除在外，见 IsProximityTarget。
-local PROX_NO_TAGS = { "notraptrigger", "ghost", "playerghost", "spawnprotection", "player" }
+local PROX_NO_TAGS = { "INLIMBO", "notarget", "notraptrigger", "ghost", "playerghost", "spawnprotection", "player" }
 
 RegisterInventoryItemAtlas("images/inventoryimages/piece.xml", "piece.tex")
 
@@ -284,7 +284,26 @@ local function ApplyCellOccupiedState(inst)
   if inst._wang_cell_occupied:value() then
     local x, _, z = inst.Transform:GetWorldPosition()
     local gx, gz = Grid:WorldToCell(x, z)
-    return Grid:Register(inst, gx, gz)
+    local registered = Grid:Register(inst, gx, gz)
+    if not registered and not TheWorld.ismastersim then
+      -- 同格替换时旧实体的删除消息可能稍后到达，客户端等它释放后再登记。
+      if inst._cellOccupiedRetryTask == nil then
+        inst._cellOccupiedRetryTask = inst:DoTaskInTime(0, function()
+          inst._cellOccupiedRetryTask = nil
+          ApplyCellOccupiedState(inst)
+        end)
+      end
+      return false
+    end
+    if inst._cellOccupiedRetryTask ~= nil then
+      inst._cellOccupiedRetryTask:Cancel()
+      inst._cellOccupiedRetryTask = nil
+    end
+    return registered
+  end
+  if inst._cellOccupiedRetryTask ~= nil then
+    inst._cellOccupiedRetryTask:Cancel()
+    inst._cellOccupiedRetryTask = nil
   end
   Grid:Unregister(inst, false)
   return true
@@ -385,10 +404,12 @@ local function OnTossHit(inst, attacker)
   local x, y, z = inst.Transform:GetWorldPosition()
   Audio.PlaySfx(inst, "piece_projectile_hit", 0.55)
 
-  local ents = TheSim:FindEntities(x, y, z, THROW_AOE, nil, { "INLIMBO", "playerghost" })
+  local ents = TheSim:FindEntities(x, y, z, THROW_AOE, nil, { "INLIMBO", "notarget", "playerghost" })
   for _, ent in ipairs(ents) do
     if ent ~= nil and ent:IsValid() and ent.components.combat ~= nil
-        and attacker ~= nil and attacker:IsValid() then
+        and attacker ~= nil and attacker:IsValid()
+        and not (ent.components.health ~= nil and ent.components.health:IsDead())
+        and ent.components.combat:CanBeAttacked(attacker) then
       ent.components.combat:GetAttacked(attacker, TUNING.WANG.PIECE_THROW_DAMAGE)
     end
   end
@@ -606,6 +627,7 @@ local function fn()
   if not TheWorld.ismastersim then
     -- 初次收到实体时补一次当前网络状态，避免只依赖 dirty 边沿。
     inst:DoTaskInTime(0, ApplyCellOccupiedState)
+    inst:DoTaskInTime(0, OnGroundFxDirty)
     return inst
   end
 

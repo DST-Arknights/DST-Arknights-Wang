@@ -49,12 +49,12 @@ local function ApplySkill3HiddenVisual(inst)
   end
 end
 
-local function UpdateSkill3Camera(inst)
+local function UpdateSkill3Camera(inst, restoring)
   -- 相机是本地视觉：专服不处理，房主玩家与远程客户端都需要响应 net_bool。
-  if TheNet:IsDedicated() or inst ~= ThePlayer or TheCamera == nil then
+  if TheNet:IsDedicated() or TheCamera == nil or (not restoring and inst ~= ThePlayer) then
     return
   end
-  if inst._wang_skill3_active:value() then
+  if not restoring and inst._wang_skill3_active:value() then
     if inst._wang_skill3_camera_state == nil then
       local minpitch, maxpitch = TheCamera:GetPitchRange()
       inst._wang_skill3_camera_state = {
@@ -77,7 +77,7 @@ local function UpdateSkill3Camera(inst)
     TheCamera:SetPitchRange(state.minpitch, state.maxpitch)
     TheCamera.dollyzoom = state.dollyzoom
     TheCamera:Snap()
-    if inst.HUD ~= nil then
+    if not restoring and inst.HUD ~= nil then
       inst.HUD:UpdateClouds(TheCamera)
     end
     inst._wang_skill3_camera_state = nil
@@ -93,6 +93,9 @@ AddPlayerPostInit(function(inst)
   end)
   -- StateGraph 每次 GoToState 都会清空动态 state tag；监听原版 newstate 重新补移动拦截。
   inst:ListenForEvent("newstate", OnSkill3NewState)
+  inst:ListenForEvent("onremove", function()
+    UpdateSkill3Camera(inst, true)
+  end)
 end)
 
 -- ════════════════════════════════════════════════════════
@@ -204,6 +207,9 @@ end
 -- 技能1激活测试（取势）：确认选择后（框架传入 targetPos）检查引爆范围内是否有已部署黑子，
 -- 通过则缓存 targets（非 data，不参与存档）；无引爆目标返回 false → 不消耗技能充能
 local function OnWangSkill1ActivateTest(skill, params)
+  if params == nil or params.targetPos == nil then
+    return false, 'WANG_SKILL1_NO_PIECES'
+  end
   local x, y, z = params.targetPos:Get()
   local pieces = TheSim:FindEntities(x, y, z, WANG_SKILL1_AOE_RANGE, { "wang_piece_deployed" }, nil)
   if #pieces == 0 then

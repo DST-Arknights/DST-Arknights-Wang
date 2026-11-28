@@ -42,6 +42,8 @@ function RecipeMasteryReplica:SetState(recname, state)
   local v = self.state[recname]
   if v ~= nil then
     v:set(state or RECIPE_MASTERY_STATE.UNMASTERED)
+    -- 同帧连续升级会在 dirty 事件派发前再次读取列表。
+    self._state_lists = nil
   end
 end
 

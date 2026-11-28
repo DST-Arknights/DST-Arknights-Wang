@@ -163,7 +163,9 @@ local function OnWangEliteLevelUp(inst, data)
     if name == nil then
       break
     end
-    mastery:MasterRecipe(name)
+    if not mastery:MasterRecipe(name) then
+      break
+    end
     inst.components.talker:Say(string.format(STRINGS.CHARACTERS.WANG.ANNOUNCE.WANG_LEARNED,
       GetRecipeDisplayName(GetValidRecipe(name), name)))
   end

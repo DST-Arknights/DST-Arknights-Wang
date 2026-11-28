@@ -202,6 +202,10 @@ local function OnPutInInventory(inst, owner)
 
   -- 背包/装备态由原版 inventory 保存，主人组件只保留运行时引用。
   local grand = owner.components.inventoryitem ~= nil and owner.components.inventoryitem:GetGrandOwner() or owner
+  local previousowner = FindPlayerByUserid(inst._owner_userid)
+  if previousowner ~= nil and previousowner ~= grand then
+    previousowner.components.wang_chess_box_owner:ClearBox(inst)
+  end
   if grand ~= nil and grand:HasTag("player") then
     inst._owner_userid = grand.userid
     grand.components.wang_chess_box_owner:TrackBox(inst, "inventory")

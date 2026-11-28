@@ -17,13 +17,10 @@ local function SendMasterRecipeNotify(self, name)
   end
 end
 
--- 学习接口：掌握 = 触发系统解锁（unlockrecipe 事件推动掌握状态 + 掌握事件）
+-- 记录掌握；蓝图的 learnrecipe 在原版已经解锁配方后触发。
 local function MasterRecipe(self, name)
   if not self:IsMastered(name) then
     local inst = self.inst
-    if inst.components.builder then
-      inst.components.builder:UnlockRecipe(name)
-    end
     self:SetState(name, RECIPE_MASTERY_STATE.MASTERED)
     inst:PushEvent("recipe_mastered", { recipe = name })
   end
@@ -155,13 +152,18 @@ local function OnBuildItem(inst, data)
 end
 
 function RecipeMastery:MasterRecipe(name)
-  if not self:IsMastered(name) then
-    local recipe = GetValidRecipe(name)
-    if recipe ~= nil and IsLearnableRecipe(recipe) then
-      MasterRecipe(self, name)
-      SendMasterRecipeNotify(self, name)
-    end
+  local builder = self.inst.components.builder
+  if builder == nil or self:IsMastered(name) then
+    return false
   end
+  local recipe = GetValidRecipe(name)
+  if recipe == nil or not IsLearnableRecipe(recipe) then
+    return false
+  end
+  builder:UnlockRecipe(name)
+  MasterRecipe(self, name)
+  SendMasterRecipeNotify(self, name)
+  return true
 end
 
 -- 统计某状态的配方数量
@@ -175,20 +177,9 @@ function RecipeMastery:CountState(status)
   return count
 end
 
--- 精神增益：每掌握中配方扣减 SANITY_DRAIN_PER_UNMASTERED，每已掌握配方恢复 SANITY_RECOVERY_PER_MASTERED
-local function SanityRateFn(inst, dt)
-  local comp = inst.components.recipe_mastery
-  if not comp.sanity_buff_enabled then
-    return 0
-  end
-  return comp._sanity_mastering * TUNING.WANG.SANITY_DRAIN_PER_UNMASTERED
-      + comp._sanity_mastered * TUNING.WANG.SANITY_RECOVERY_PER_MASTERED
-end
-
 -- 接口：启用精神增益（由用户组件手动启用；开启状态不存档）
 function RecipeMastery:EnableSanityBuff()
   self.sanity_buff_enabled = true
-  self.inst.components.sanity.custom_rate_fn = SanityRateFn
   self:UpdateSanityBuff()
 end
 
@@ -197,15 +188,21 @@ function RecipeMastery:UpdateSanityBuff()
   self._sanity_mastering = self:CountState(RECIPE_MASTERY_STATE.MASTERING)
   self._sanity_mastered = self:CountState(RECIPE_MASTERY_STATE.MASTERED)
   self:SetTeachingSanityDebuffCount(self._sanity_mastering)
+  self.inst.components.sanity.externalmodifiers:SetModifier(self.inst,
+      self._sanity_mastering * TUNING.WANG.SANITY_DRAIN_PER_UNMASTERED
+          + self._sanity_mastered * TUNING.WANG.SANITY_RECOVERY_PER_MASTERED,
+      "recipe_mastery")
 end
 
 -- 接口：开启自动掌握（监听制作完成，有几率解锁；不拦截制作逻辑）
 function RecipeMastery:EnableAutoMastery()
   self.inst:ListenForEvent("builditem", OnBuildItem)
+  self.inst:ListenForEvent("buildstructure", OnBuildItem)
 end
 
 function RecipeMastery:DisableAutoMastery()
   self.inst:RemoveEventCallback("builditem", OnBuildItem)
+  self.inst:RemoveEventCallback("buildstructure", OnBuildItem)
 end
 
 function RecipeMastery:OnSave()
@@ -228,6 +225,9 @@ end
 function RecipeMastery:OnRemoveFromEntity()
   self:DisableAutoMastery()
   self.inst:RemoveEventCallback("learnrecipe", OnLearnRecipe)
+  if self.inst.components.sanity ~= nil then
+    self.inst.components.sanity.externalmodifiers:RemoveModifier(self.inst, "recipe_mastery")
+  end
 end
 
 return RecipeMastery

@@ -82,7 +82,8 @@ function Grid:CountNeighbors(gx, gz, neighborMode)
   local count = 0
   for _, offset in ipairs(NEIGHBOR_OFFSETS[neighborMode or "cross"]) do
     local key = CellKey(gx + offset[1], gz + offset[2])
-    if GetValidPiece(self, key) ~= nil or HasRemovedNeighbor(self, key, now) then
+    local piece = GetValidPiece(self, key)
+    if (piece ~= nil and piece._isdeployed) or HasRemovedNeighbor(self, key, now) then
       count = count + 1
     end
   end
@@ -108,7 +109,6 @@ function Grid:Register(piece, gx, gz)
 
   self.cells[key] = piece
   self.pieceCells[piece] = key
-  self.removedUntil[key] = nil
   return true
 end
 

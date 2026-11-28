@@ -26,9 +26,6 @@ AddAction("WANG_LUOZI", STRINGS.ACTIONS.WANG_LUOZI, function(act)
   if Grid:IsOccupied(gx, gz) then
     return false, "CELL_OCCUPIED"
   end
-  if not PieceResource.TryConsume(doer, 1) then
-    return false, "NO_PIECES"
-  end
   local skill = doer.components.ark_skill ~= nil
       and doer.components.ark_skill:GetSkill("wang_skill3") or nil
   local skill3Active = skill ~= nil and skill:IsActivating()
@@ -37,6 +34,11 @@ AddAction("WANG_LUOZI", STRINGS.ACTIONS.WANG_LUOZI, function(act)
     sx, sz = Grid:CellCenter(gx, gz)
   else
     sx, sz = Grid:SnapWorldPos(pos.x, pos.z) -- 吸附 ON → 格中心
+  end
+  local deployPos = Vector3(sx, 0, sz)
+  if not TheWorld.Map:IsPassableAtPoint(sx, 0, sz)
+      or TheWorld.Map:IsGroundTargetBlocked(deployPos) then
+    return false
   end
   local piece = SpawnPrefab("piece")
   piece._baseDamage = TUNING.WANG.PIECE_BASE_DAMAGE
@@ -49,6 +51,14 @@ AddAction("WANG_LUOZI", STRINGS.ACTIONS.WANG_LUOZI, function(act)
     piece._neighborMode = "square"
   end
   piece.Transform:SetPosition(sx, pos.y, sz)
+  if not piece:ReserveDeployCell() then
+    piece:Remove()
+    return false, "CELL_OCCUPIED"
+  end
+  if not PieceResource.TryConsume(doer, 1) then
+    piece:Remove()
+    return false, "NO_PIECES"
+  end
   if not piece:DeployPiece({ playappear = true, silent = skill3Active }) then
     return false, "CELL_OCCUPIED"
   end
@@ -66,7 +76,8 @@ AddComponentAction("POINT", "nianzi_sword", function(inst, doer, pos, actions, r
   if not right
       or doer == nil or doer:HasTag("playerghost")
       or not PieceResource.HasAny(doer)
-      or TheWorld.Map == nil or TheWorld.Map:IsGroundTargetBlocked(pos) then
+      or TheWorld.Map == nil or not TheWorld.Map:IsPassableAtPoint(pos.x, 0, pos.z)
+      or TheWorld.Map:IsGroundTargetBlocked(pos) then
     return
   end
   local gx, gz = Grid:WorldToCell(pos.x, pos.z)

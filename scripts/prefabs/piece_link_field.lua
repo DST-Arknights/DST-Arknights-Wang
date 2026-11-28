@@ -115,9 +115,13 @@ end
 local BrainCommon = require("brains/braincommon")
 
 local function DoCollideShock(other, inst)
+  other.do_collide_shock_task = nil
+  if not inst:IsValid() or not other:IsValid() or other:IsInLimbo() or other:HasTag("notarget") then
+    return
+  end
+
   local t = GetTime()
-  if (inst.targets[other] or -math.huge) < t
-      and other:IsValid() and not other:IsInLimbo() then
+  if (inst.targets[other] or -math.huge) < t then
     other:PushEventImmediate("electrocute", {
       duration = TUNING.ELECTROCUTE_SHORT_DURATION,
       noburn = true,
@@ -149,8 +153,6 @@ local function DoCollideShock(other, inst)
 
     inst.targets[other] = t + GetShockCooldown(other)
   end
-
-  other.do_collide_shock_task = nil
 end
 
 -- 原版技巧：Physics:SetCollides(false) 后碰撞回调仍会触发，
@@ -351,7 +353,7 @@ local function fn()
   end
 
   inst.Physics:SetCollisionCallback(OnCollisionCallback)
-  inst.targets = {}
+  inst.targets = setmetatable({}, { __mode = "k" })
 
   inst.SetBeam = SetBeam
   inst.OnEntitySleep = OnEntitySleep

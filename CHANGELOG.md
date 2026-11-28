@@ -1,5 +1,19 @@
 # 版本更新记录
 
+## v1.1.5 (2026-11-28)
+
+- 修复拈子剑在无效落点消耗黑子的问题，改善联机时棋格占用和黑子地面特效的同步。
+- 修正投掷黑子与「连星」的目标判定，并在「天下劫」期间离场时恢复镜头。
+- 修复云兽换主后仍关联原主人的问题，并修正玩伴选择和互动动作。
+- 建造可领悟的建筑时也能触发配方领悟。修复配方交流、连续解锁和理智效果的兼容问题。
+- 望死亡或化为幽灵时暂停自动生成黑子。
+---
+- Fixed the Nianzi Sword spending Black Stones on invalid placements and improved multiplayer synchronization of occupied cells and ground effects.
+- Corrected targeting for thrown Black Stones and Linked Stars, and restored the camera when leaving during World Endgame.
+- Fixed Cloud Beasts remaining linked to their previous owners and corrected playmate selection and interactions.
+- Building learnable structures can now trigger recipe mastery. Fixed recipe exchange, consecutive unlocks, and compatibility with other sanity effects.
+- Black Stones now stop generating while Wang is dead or a ghost.
+
 ## v1.1.4 (2026-11-01)
 
 - 部署的 Heizi 现在会被 Dragonfly 等巨型飞空 boss 引爆，小型飞空生物仍不会触发。

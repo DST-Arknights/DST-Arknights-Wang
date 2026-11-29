@@ -1,5 +1,13 @@
 # 版本更新记录
 
+## v1.1.6 (2026-11-29)
+
+- 修复棋子陷阱、投掷、爆炸、连星电网和拈子剑溅射误伤友军的问题。棋子在部署者离线时也能识别归属。
+- 取势的拆除效果会避开 λ 指挥中心。
+---
+- Fixed friendly fire from piece traps, throws, explosions, linked electric fields, and Nianzi Sword splash damage. Pieces retain their ownership when their deployer is offline.
+- The active detonation now spares Lambda Command Centers from demolition.
+
 ## v1.1.5 (2026-11-28)
 
 - 修复拈子剑在无效落点消耗黑子的问题，改善联机时棋格占用和黑子地面特效的同步。

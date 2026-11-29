@@ -44,7 +44,7 @@ AddAction("WANG_LUOZI", STRINGS.ACTIONS.WANG_LUOZI, function(act)
   piece._baseDamage = TUNING.WANG.PIECE_BASE_DAMAGE
   piece._eliteBonusDamage = GetEliteBonusDamage(doer)
   piece._deployer = doer
-  piece._deployerUserid = doer.userid
+  piece.ark_targeting_owner_userid = doer.userid
   if skill3Active then
     piece._damageMultiplier = 2
     piece._explodeRangeMultiplier = 2

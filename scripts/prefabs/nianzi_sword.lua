@@ -7,6 +7,7 @@
 
 local SPLASH_RANGE = 1 -- 攻击溅射范围（目标周围 1 格）
 local AREA_EXCLUDE_TAGS = { "INLIMBO", "notarget", "noattack", "flight", "invisible", "playerghost" }
+local Targeting = rawget(_G, "ArkTargeting")
 
 RegisterInventoryItemAtlas("images/inventoryimages/nianzi_sword.xml", "nianzi_sword.tex")
 
@@ -37,13 +38,17 @@ local function onunequip(inst, owner)
   end
 end
 
--- 攻击命中后，复用原版 combat 的范围攻击逻辑：自动排除攻击者自己，并遵循原版目标/PVP判断与伤害计算。
+-- DoAreaAttack 传入候选在前、攻击者在后，仍由原版计算溅射伤害并排除直击目标。
+local function CanSplashTarget(candidate, attacker)
+  return Targeting.CanHit(attacker, candidate)
+end
+
 local function OnAttack(inst, attacker, target)
-  if target == nil or not target:IsValid()
+  if Targeting == nil or target == nil or not target:IsValid()
       or attacker == nil or attacker.components.combat == nil then
     return
   end
-  attacker.components.combat:DoAreaAttack(target, SPLASH_RANGE, inst, nil, nil, AREA_EXCLUDE_TAGS)
+  attacker.components.combat:DoAreaAttack(target, SPLASH_RANGE, inst, CanSplashTarget, nil, AREA_EXCLUDE_TAGS)
 end
 
 local function fn()

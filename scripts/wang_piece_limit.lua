@@ -47,7 +47,7 @@ function PieceLimit:Register(piece)
   else
     self.nextOrder = math.max(self.nextOrder, piece._deployOrder)
   end
-  local userid = piece._deployerUserid
+  local userid = piece.ark_targeting_owner_userid
   if userid == nil then
     return
   end
@@ -91,7 +91,7 @@ function PieceLimit:ConsumeOne(deployer)
 end
 
 function PieceLimit:Unregister(piece)
-  local userid = piece._deployerUserid
+  local userid = piece.ark_targeting_owner_userid
   local pieces = self.piecesByOwner[userid]
   if pieces == nil then
     return

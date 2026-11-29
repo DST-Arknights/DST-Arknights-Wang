@@ -5,6 +5,7 @@ local Grid = require "wang_piecegrid"
 local PieceLimit = require "wang_piece_limit"
 local Audio = require "wang_audio"
 local Skill3MapMarkers = require "wang_skill3_mapmarkers"
+local Targeting = rawget(_G, "ArkTargeting")
 
 -- ════════════════════════════════════════════════════════
 -- 望的棋子（黑子）
@@ -64,7 +65,7 @@ local prefabs = {
 }
 
 local function GetPieceCreditTarget(source, victim)
-  local userid = source._deployerUserid
+  local userid = source.ark_targeting_owner_userid
   if userid ~= nil then
     for _, player in pairs(AllPlayers) do
       if player:IsValid() and player.userid == userid then
@@ -104,7 +105,7 @@ local EXPLOSION_WORK_AMOUNT = 5 * TUNING.MULTITOOL_AXE_PICKAXE_EFFICIENCY
 local function DestroySurroundingBuildings(inst, source, range)
   local x, y, z = inst.Transform:GetWorldPosition()
   local ents = TheSim:FindEntities(x, y, z, range, nil,
-    { "insect", "INLIMBO", "wang_piece_deployed" }, DESTROY_TAGS)
+    { "insect", "INLIMBO", "wang_piece_deployed", "ark_lambda_command_center" }, DESTROY_TAGS)
   for _, ent in ipairs(ents) do
     if ent.components.workable ~= nil and ent.components.workable:CanBeWorked() then
       SpawnPrefab("collapse_small").Transform:SetPosition(ent.Transform:GetWorldPosition())
@@ -113,7 +114,7 @@ local function DestroySurroundingBuildings(inst, source, range)
   end
 end
 
--- 范围伤害（参考火药爆炸 explosive 组件；非 PvP 时按开关排除玩家）
+-- 范围伤害由实际来源判断阵营；建造物拆除仍走独立的作业规则。
 --   source  伤害来源（主动=施法者；被动=棋子自身，击杀归属通过转移组件解析）
 --   suggest 被动时吸引仇恨的对象（摧毁者）
 local function AoEExplode(inst, source, damage, range, active, suggest)
@@ -121,17 +122,19 @@ local function AoEExplode(inst, source, damage, range, active, suggest)
     DestroySurroundingBuildings(inst, source, range)
   end
 
-  local x, y, z = inst.Transform:GetWorldPosition()
-  local ents = TheSim:FindEntities(x, y, z, range, nil, { "INLIMBO", "notarget" })
-  for _, ent in ipairs(ents) do
-    if ent ~= inst and not ent:IsInLimbo() and ent:IsValid()
-        and (not ent:HasTag("player") or not TUNING.WANG.PIECE_PVE_NO_PLAYER_DAMAGE or TheNet:GetPVPEnabled())
-        and not (ent.components.health ~= nil and ent.components.health:IsDead())
-        and ent.components.combat ~= nil and ent.components.combat:CanBeAttacked() then
+  if Targeting == nil then
+    return
+  end
+  local targets = Targeting.FindHitTargets(source, { center = inst, radius = range })
+  for _, ent in ipairs(targets) do
+    -- 前一个目标的受击事件可能移除或招募下一名目标。
+    if ent ~= inst and Targeting.CanHit(source, ent) then
       ent.components.combat:GetAttacked(source, damage)
-      SpawnHitEnemyFx(ent)
-      if suggest ~= nil and suggest ~= source and suggest:IsValid() then
-        ent.components.combat:SuggestTarget(suggest)
+      if ent:IsValid() then
+        SpawnHitEnemyFx(ent)
+        if suggest ~= nil and suggest ~= source and Targeting.CanHit(ent, suggest) then
+          ent.components.combat:SuggestTarget(suggest)
+        end
       end
     end
   end
@@ -167,8 +170,7 @@ local function IsProximityTarget(inst, dude)
       and not (dude:HasTag("largecreature") or dude:HasTag("epic")) then
     return false
   end
-  return not (dude.components.health ~= nil and dude.components.health:IsDead())
-    and dude.components.combat ~= nil and dude.components.combat:CanBeAttacked(inst)
+  return Targeting ~= nil and Targeting.CanHit(inst, dude)
 end
 
 local function PassiveDetonateCheck(inst)
@@ -369,6 +371,7 @@ local function SetDeployedState(inst, options)
   inst.persists = true
   inst:Show()
   inst:AddTag("structure")
+  inst:AddTag("player_aligned") -- 老存档也能识别无部署者记录的玩家设施。
   inst:AddTag("wang_piece_deployed") -- 已部署标记：供 1 技能引爆检索
   DisableEntityCollisions(inst)
   inst.components.inventoryitem.canbepickedup = false
@@ -404,13 +407,12 @@ local function OnTossHit(inst, attacker)
   local x, y, z = inst.Transform:GetWorldPosition()
   Audio.PlaySfx(inst, "piece_projectile_hit", 0.55)
 
-  local ents = TheSim:FindEntities(x, y, z, THROW_AOE, nil, { "INLIMBO", "notarget", "playerghost" })
-  for _, ent in ipairs(ents) do
-    if ent ~= nil and ent:IsValid() and ent.components.combat ~= nil
-        and attacker ~= nil and attacker:IsValid()
-        and not (ent.components.health ~= nil and ent.components.health:IsDead())
-        and ent.components.combat:CanBeAttacked(attacker) then
-      ent.components.combat:GetAttacked(attacker, TUNING.WANG.PIECE_THROW_DAMAGE)
+  if Targeting ~= nil then
+    local targets = Targeting.FindHitTargets(attacker, { center = inst, radius = THROW_AOE })
+    for _, ent in ipairs(targets) do
+      if Targeting.CanHit(attacker, ent) then
+        ent.components.combat:GetAttacked(attacker, TUNING.WANG.PIECE_THROW_DAMAGE)
+      end
     end
   end
 
@@ -507,7 +509,7 @@ local function CopyDeploySnapshot(source, target)
   target._explodeRangeMultiplier = source._explodeRangeMultiplier
   target._neighborMode = source._neighborMode
   target._deployer = source._deployer
-  target._deployerUserid = source._deployerUserid
+  target.ark_targeting_owner_userid = source.ark_targeting_owner_userid
 end
 
 local function OnTossLaunch(inst, attacker, targetPos)
@@ -548,7 +550,7 @@ local function OnSave(inst, data)
   data.damageMultiplier = inst._damageMultiplier
   data.explodeRangeMultiplier = inst._explodeRangeMultiplier
   data.neighborMode = inst._neighborMode
-  data.deployer_userid = inst._deployerUserid
+  data.deployer_userid = inst.ark_targeting_owner_userid
   data.deployed_age = inst._deployTime ~= nil and (GetTime() - inst._deployTime) or nil
   data.deployment_order = inst._deployOrder
   data.isdeployed = inst._isdeployed
@@ -565,7 +567,7 @@ local function OnLoad(inst, data)
   inst._damageMultiplier = data.damageMultiplier or 1
   inst._explodeRangeMultiplier = data.explodeRangeMultiplier or 1
   inst._neighborMode = data.neighborMode or "cross"
-  inst._deployerUserid = data.deployer_userid
+  inst.ark_targeting_owner_userid = data.deployer_userid
   inst._deployTime = data.deployed_age ~= nil and (GetTime() - data.deployed_age) or nil
   inst._deployOrder = data.deployment_order
 

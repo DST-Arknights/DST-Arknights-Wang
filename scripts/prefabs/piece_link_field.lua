@@ -113,29 +113,44 @@ local function GetShockDamage(inst)
 end
 
 local BrainCommon = require("brains/braincommon")
+local Targeting = rawget(_G, "ArkTargeting")
+
+local function CanShockTarget(inst, other)
+  -- RegisterField 在首次连接和读档重连时均设置 fences，且两端的登记顺序可能互换。
+  -- 连星可以复用别人的棋子；两位部署者及其各自随从都受保护。
+  local fences = inst.fences
+  if Targeting == nil or fences == nil or fences[1] == nil or fences[2] == nil
+      or not fences[1]:IsValid() or not fences[2]:IsValid() then
+    return false
+  end
+  local firstOwner = fences[1].ark_targeting_owner_userid
+  local secondOwner = fences[2].ark_targeting_owner_userid
+  return Targeting.CanHit(inst, other, { ownerUserId = firstOwner })
+    and (firstOwner == secondOwner or Targeting.CanHit(inst, other, { ownerUserId = secondOwner }))
+end
 
 local function DoCollideShock(other, inst)
   other.do_collide_shock_task = nil
-  if not inst:IsValid() or not other:IsValid() or other:IsInLimbo() or other:HasTag("notarget") then
+  if not inst:IsValid() or not other:IsValid() then
     return
   end
 
   local t = GetTime()
-  if (inst.targets[other] or -math.huge) < t then
+  if (inst.targets[other] or -math.huge) < t and CanShockTarget(inst, other) then
     other:PushEventImmediate("electrocute", {
       duration = TUNING.ELECTROCUTE_SHORT_DURATION,
       noburn = true,
     })
 
     -- 电网本身作为环境伤害，不制造仇恨目标；伤害与本次触电共用冷却。
-    if other.components.health ~= nil
-        and not other.components.health:IsDead()
-        and other.components.combat ~= nil
-        and (not other:HasTag("player") or not TUNING.WANG.PIECE_PVE_NO_PLAYER_DAMAGE or TheNet:GetPVPEnabled()) then
+    if inst:IsValid() and other:IsValid() and other.components.health ~= nil and CanShockTarget(inst, other) then
       other.components.combat:GetAttacked(nil, GetShockDamage(other), nil, "electric")
     end
 
-    if other.sg ~= nil and other.sg:HasStateTag("electrocute") then
+    if not inst:IsValid() or not other:IsValid() then
+      return
+    end
+    if other.sg ~= nil and other.sg:HasStateTag("electrocute") and CanShockTarget(inst, other) then
       ClearForgetTask(other)
 
       if BrainCommon.HasElectricFencePanicTriggerNode(other)
@@ -162,7 +177,9 @@ local function OnCollisionCallback(inst, other)
     return
   end
 
-  if other.do_collide_shock_task == nil then
+  -- 友方电网不占用原版共用的延迟触电任务。下一帧结算时还会重查归属。
+  if other.do_collide_shock_task == nil and (inst.targets[other] or -math.huge) < GetTime()
+      and CanShockTarget(inst, other) then
     -- 下一帧处理，避开 physics callback 内直接改状态。
     other.do_collide_shock_task = other:DoTaskInTime(0, DoCollideShock, inst)
   end
@@ -338,6 +355,7 @@ local function fn()
 
   inst:AddTag("CLASSIFIED")
   inst:AddTag("notarget")
+  inst:AddTag("player_aligned")
   inst:AddTag("no_collision_callback_for_other")
 
   inst.len = net_byte(inst.GUID, "piece_link_field.len", "beamdirty")

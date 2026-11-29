@@ -7,6 +7,9 @@ GLOBAL.setmetatable(env, {
   end
 })
 assert(ARK_ITEM_PACKAGE_LOADED, "请安装前置模组：源枢 (Arknights: Nexus)\n please install the prerequisite mod: Arknights: Nexus\n[https://steamcommunity.com/sharedfiles/filedetails/?id=3677284770]")
+if ArkTargeting == nil then
+  print("[Wang] 请更新源枢以启用敌对效果。 / Update Arknights: Nexus to enable hostile effects.")
+end
 
 -- ════════════════════════════════════════════════════════
 -- 语言（台词直接写入 PO，随语言翻译）
@@ -114,7 +117,6 @@ TUNING.WANG.CARRY_EXHAUSTED_REST = 10
 TUNING.WANG.PIECE_THROW_DAMAGE = 5    -- 落地对附近生物伤害
 TUNING.WANG.PIECE_BASE_DAMAGE = 10    -- 爆炸基础伤害（主动 / 被动引爆）
 TUNING.WANG.PIECE_EXPLODE_RANGE = 4   -- 爆炸半径
-TUNING.WANG.PIECE_PVE_NO_PLAYER_DAMAGE = true -- 非 PvP 时棋子爆炸 / 连星闪电不伤玩家
 TUNING.WANG.PIECE_DEFAULT_LIMIT = 20 -- 无精英组件的玩家部署上限
 TUNING.WANG.PIECE_ELITE_DAMAGE_PER_LEVEL = 0.2 -- 部署时每累计精英等级增加的基础伤害
 TUNING.WANG.PIECE_NEIGHBOR_DAMAGE_BONUS = 0.25 -- 每个有效邻格的伤害加成

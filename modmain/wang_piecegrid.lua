@@ -58,7 +58,7 @@ local function InitPieceProjectile(projectile, deployer)
   projectile._explodeRangeMultiplier = 1
   projectile._neighborMode = "cross"
   projectile._deployer = deployer
-  projectile._deployerUserid = deployer ~= nil and deployer.userid or nil
+  projectile.ark_targeting_owner_userid = deployer ~= nil and deployer.userid or nil
 end
 
 -- 原版 TOSS.distance = 8。只给黑子增加额外到达距离，使实际投掷距离变为原来的 1.6 倍；

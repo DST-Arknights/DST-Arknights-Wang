@@ -438,7 +438,7 @@ local function ScheduleLianxingRing(doer, cx, cz)
       piece._baseDamage = TUNING.WANG.PIECE_BASE_DAMAGE
       piece._eliteBonusDamage = GetEliteBonusDamage(doer)
       piece._deployer = doer
-      piece._deployerUserid = doer.userid
+      piece.ark_targeting_owner_userid = doer.userid
       piece.Transform:SetPosition(slot.x, 0, slot.z)
       if not piece:ReserveDeployCell() then
         piece:Remove()
@@ -950,7 +950,7 @@ local function OnWangSkill3ManualDeploy(inst, data)
       piece._explodeRangeMultiplier = levelParams.explodeRangeMultiplier
       piece._neighborMode = "square"
       piece._deployer = inst
-      piece._deployerUserid = inst.userid
+      piece.ark_targeting_owner_userid = inst.userid
       piece.Transform:SetPosition(x, 0, z)
       if piece:ReserveDeployCell() then
         table.insert(pending, { piece = piece, x = x, z = z })

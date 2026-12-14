@@ -34,8 +34,6 @@ function Audio.TrySayVoice(inst, key, opts)
   end
   inst._wang_next_voice_time = now + (TUNING.WANG.VOICE_CD or 2)
 
-  opts = opts or {}
-  opts.voice_channel = opts.voice_channel or "wang_skill_voice"
   SayAndVoice(inst, key, opts)
   return true
 end

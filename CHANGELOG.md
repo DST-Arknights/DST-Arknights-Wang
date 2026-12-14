@@ -1,5 +1,11 @@
 # 版本更新记录
 
+## v1.1.7 (2026-12-14)
+
+- 修复望的角色语音与技能音效不受游戏“音效”音量滑块与暂停静音控制的问题。
+---
+- Fixed Wang's character voices and skill sound effects ignoring the in-game SFX volume slider and pause muting.
+
 ## v1.1.6 (2026-11-29)
 
 - 修复棋子陷阱、投掷、爆炸、连星电网和拈子剑溅射误伤友军的问题。棋子在部署者离线时也能识别归属。

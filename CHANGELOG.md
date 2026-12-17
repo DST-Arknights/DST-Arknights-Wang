@@ -1,5 +1,15 @@
 # 版本更新记录
 
+## v1.1.8 (2026-12-17)
+
+- 「天下劫」期间落下的黑子（含四方追加）改为 2 倍大小并占用 2×2 棋格，四方追加间距同步扩大。
+- 提高「天下劫」期间拈子剑落子的右键优先级与施法距离，指向实体或不可通行区域也可直接落子；第一发黑子取消前摇立即落下，目标区域有已有黑子时被动引爆旧黑子并保留新大黑子，遇其他阻挡或不可通行地形时落下立即被动引爆。
+- 所有黑子的部署出现动画播放速度提升至 1.5 倍。
+---
+- Black Stones placed during World Endgame (including four-direction follow-ups) are now 2x in size and occupy 2x2 cells, with matching follow-up spacing.
+- Increased Nianzi Sword right-click placement priority and range during World Endgame so stones can be placed even over entities or impassable terrain; the initial stone drops immediately without windup, detonates existing stones passively while keeping the new large stone, or triggers an immediate passive explosion when blocked by obstacles or impassable terrain.
+- Increased the deploy appear animation speed of all Black Stones to 1.5x.
+
 ## v1.1.7 (2026-12-14)
 
 - 修复望的角色语音与技能音效不受游戏“音效”音量滑块与暂停静音控制的问题。

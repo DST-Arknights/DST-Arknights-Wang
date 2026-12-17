@@ -8,24 +8,21 @@
 
 local GRID_SIZE = (TUNING.WANG and TUNING.WANG.PIECE_GRID_SIZE) or 2
 local NEIGHBOR_LINGER = TUNING.WANG.PIECE_NEIGHBOR_LINGER
-local NEIGHBOR_OFFSETS = {
-  cross = {
-    { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 },
-  },
-  square = {
-    { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 },
-    { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 },
-  },
-}
 
 local Grid = {
-  cells = {},        -- key -> 当前占格的 piece 实体
-  pieceCells = {},   -- piece -> key，释放时不依赖实体当前位置
-  removedUntil = {}, -- key -> 已部署棋子移除后的邻子加成截止时间
+  cells = {},          -- key -> 当前占格的 piece 实体
+  pieceCells = {},     -- piece -> { gx, gz, span, keys }
+  removedUntil = {},   -- key -> { expires, token }
+  nextLingerToken = 0, -- 残留邻子加成去重令牌
 }
 
 local function CellKey(gx, gz)
   return gx * 1048576 + gz
+end
+
+local function NextLingerToken(self)
+  self.nextLingerToken = self.nextLingerToken + 1
+  return self.nextLingerToken
 end
 
 local function GetValidPiece(self, key)
@@ -39,15 +36,15 @@ local function GetValidPiece(self, key)
 end
 
 local function HasRemovedNeighbor(self, key, now)
-  local expires = self.removedUntil[key]
-  if expires == nil then
-    return false
+  local entry = self.removedUntil[key]
+  if entry == nil then
+    return nil
   end
-  if now >= expires then
+  if now >= entry.expires then
     self.removedUntil[key] = nil
-    return false
+    return nil
   end
-  return true
+  return entry.token
 end
 
 -- 世界坐标 -> 网格坐标。
@@ -58,6 +55,31 @@ end
 -- 网格坐标 -> 格中心世界坐标。
 function Grid:CellCenter(gx, gz)
   return (gx + 0.5) * GRID_SIZE, (gz + 0.5) * GRID_SIZE
+end
+
+-- 世界坐标 -> span×span 区域左下锚点格坐标（span=2 时按 4×4 粗网格对齐）。
+function Grid:WorldToSpanAnchor(x, z, span)
+  span = span or 1
+  if span <= 1 then
+    return self:WorldToCell(x, z)
+  end
+  local step = GRID_SIZE * span
+  return math.floor(x / step) * span, math.floor(z / step) * span
+end
+
+-- span×span 区域锚点 -> 区域中心世界坐标。
+function Grid:SpanCenter(gx, gz, span)
+  span = span or 1
+  return (gx + span * 0.5) * GRID_SIZE, (gz + span * 0.5) * GRID_SIZE
+end
+
+-- 由实体中心世界坐标反推 span×span 锚点，避免浮点微偏移跨格。
+function Grid:CenterToSpanAnchor(cx, cz, span)
+  span = span or 1
+  if span <= 1 then
+    return self:WorldToCell(cx, cz)
+  end
+  return math.floor(cx / GRID_SIZE + 0.5) - 1, math.floor(cz / GRID_SIZE + 0.5) - 1
 end
 
 -- 世界坐标吸附；仅此接口同时接收/返回世界坐标。
@@ -77,55 +99,149 @@ function Grid:IsOccupied(gx, gz)
   return self:GetPiece(gx, gz) ~= nil
 end
 
-function Grid:CountNeighbors(gx, gz, neighborMode)
-  local now = GetTime()
-  local count = 0
-  for _, offset in ipairs(NEIGHBOR_OFFSETS[neighborMode or "cross"]) do
-    local key = CellKey(gx + offset[1], gz + offset[2])
-    local piece = GetValidPiece(self, key)
-    if (piece ~= nil and piece._isdeployed) or HasRemovedNeighbor(self, key, now) then
-      count = count + 1
+function Grid:GetPiecesInArea(gx, gz, span)
+  span = span or 1
+  local result = {}
+  local seen = {}
+  for dx = 0, span - 1 do
+    for dz = 0, span - 1 do
+      local piece = GetValidPiece(self, CellKey(gx + dx, gz + dz))
+      if piece ~= nil and not seen[piece] then
+        seen[piece] = true
+        table.insert(result, piece)
+      end
     end
   end
+  return result
+end
+
+local function CheckNeighborCell(self, gx, gz, now, seen, ignorePiece)
+  local key = CellKey(gx, gz)
+  local piece = GetValidPiece(self, key)
+  if piece ~= nil and piece ~= ignorePiece and piece._isdeployed then
+    if not seen[piece] then
+      seen[piece] = true
+      return 1
+    end
+    return 0
+  end
+  local token = HasRemovedNeighbor(self, key, now)
+  if token ~= nil and not seen[token] then
+    seen[token] = true
+    return 1
+  end
+  return 0
+end
+
+function Grid:CountNeighbors(gx, gz, neighborMode, span, ignorePiece)
+  span = span or 1
+  local now = GetTime()
+  local count = 0
+  local seen = {}
+
+  if neighborMode == "square" then
+    for dx = -1, span do
+      for dz = -1, span do
+        if dx < 0 or dx >= span or dz < 0 or dz >= span then
+          count = count + CheckNeighborCell(self, gx + dx, gz + dz, now, seen, ignorePiece)
+        end
+      end
+    end
+  else
+    for i = 0, span - 1 do
+      count = count + CheckNeighborCell(self, gx + i, gz - 1, now, seen, ignorePiece)
+      count = count + CheckNeighborCell(self, gx + i, gz + span, now, seen, ignorePiece)
+      count = count + CheckNeighborCell(self, gx - 1, gz + i, now, seen, ignorePiece)
+      count = count + CheckNeighborCell(self, gx + span, gz + i, now, seen, ignorePiece)
+    end
+  end
+
   return count
 end
 
--- 登记真实棋子实体；同一实体重复登记幂等，目标格已有其它实体则失败。
-function Grid:Register(piece, gx, gz)
+-- 登记真实棋子实体；同一实体重复登记幂等，目标区域已有其它实体时仅在 overwrite=true 时覆盖。
+function Grid:Register(piece, gx, gz, span, overwrite)
   if piece == nil or not piece:IsValid() then
     return false
   end
 
-  local key = CellKey(gx, gz)
-  local current = GetValidPiece(self, key)
-  if current ~= nil and current ~= piece then
-    return false
+  span = span or 1
+  local keys = {}
+  for dx = 0, span - 1 do
+    for dz = 0, span - 1 do
+      local key = CellKey(gx + dx, gz + dz)
+      local current = GetValidPiece(self, key)
+      if current ~= nil and current ~= piece and not overwrite then
+        return false
+      end
+      table.insert(keys, key)
+    end
   end
 
-  local oldKey = self.pieceCells[piece]
-  if oldKey ~= nil and oldKey ~= key and self.cells[oldKey] == piece then
-    self.cells[oldKey] = nil
+  local oldEntry = self.pieceCells[piece]
+  if oldEntry ~= nil then
+    for _, oldKey in ipairs(oldEntry.keys) do
+      if self.cells[oldKey] == piece then
+        self.cells[oldKey] = nil
+      end
+    end
   end
 
-  self.cells[key] = piece
-  self.pieceCells[piece] = key
+  for _, key in ipairs(keys) do
+    self.cells[key] = piece
+  end
+  self.pieceCells[piece] = {
+    gx = gx,
+    gz = gz,
+    span = span,
+    keys = keys,
+  }
   return true
+end
+
+-- 在 span×span 区域内的空/过期格写入统一令牌的邻子残留，供未驻留即爆的棋子使用。
+function Grid:MarkRemovedArea(gx, gz, span, token)
+  span = span or 1
+  local now = GetTime()
+  local expires = now + NEIGHBOR_LINGER
+  token = token or NextLingerToken(self)
+
+  for dx = 0, span - 1 do
+    for dz = 0, span - 1 do
+      local key = CellKey(gx + dx, gz + dz)
+      if GetValidPiece(self, key) == nil and HasRemovedNeighbor(self, key, now) == nil then
+        self.removedUntil[key] = {
+          expires = expires,
+          token = token,
+        }
+      end
+    end
+  end
 end
 
 -- 通过反向表释放，不读取棋子当前位置；只有服务端已部署棋子移除时传 linger=true。
 function Grid:Unregister(piece, linger)
-  local key = self.pieceCells[piece]
-  if key == nil then
+  local entry = self.pieceCells[piece]
+  if entry == nil then
     return false
   end
 
-  if self.cells[key] == piece then
-    self.cells[key] = nil
+  for _, key in ipairs(entry.keys) do
+    if self.cells[key] == piece then
+      self.cells[key] = nil
+    end
   end
   self.pieceCells[piece] = nil
 
   if linger then
-    self.removedUntil[key] = GetTime() + NEIGHBOR_LINGER
+    local expires = GetTime() + NEIGHBOR_LINGER
+    local token = NextLingerToken(self)
+    for _, key in ipairs(entry.keys) do
+      self.removedUntil[key] = {
+        expires = expires,
+        token = token,
+      }
+    end
   end
   return true
 end

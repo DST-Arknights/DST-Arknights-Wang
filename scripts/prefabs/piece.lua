@@ -149,10 +149,13 @@ local function SpawnExplodeFx(inst, active, scale)
   SpawnFxAt("wang_piece_explode_shadow_fx", x, y, z, scale)
 end
 
-local function GetExplodeDamage(inst, multiplier)
-  local x, _, z = inst.Transform:GetWorldPosition()
-  local gx, gz = Grid:WorldToCell(x, z)
-  local neighbors = Grid:CountNeighbors(gx, gz, inst._neighborMode)
+local function GetExplodeDamage(inst, multiplier, gx, gz)
+  local span = inst._gridSpan or 1
+  if gx == nil or gz == nil then
+    local x, _, z = inst.Transform:GetWorldPosition()
+    gx, gz = Grid:CenterToSpanAnchor(x, z, span)
+  end
+  local neighbors = Grid:CountNeighbors(gx, gz, inst._neighborMode, span, inst)
   return (inst._baseDamage + inst._eliteBonusDamage) * inst._damageMultiplier
       * (1 + TUNING.WANG.PIECE_NEIGHBOR_DAMAGE_BONUS * neighbors) * (multiplier or 1)
 end
@@ -277,16 +280,43 @@ local function EnableGroundFx(inst)
   end
 end
 
+local function ClearAppearSpeedBoost(inst)
+  if inst._appearSpeedTask ~= nil then
+    inst._appearSpeedTask:Cancel()
+    inst._appearSpeedTask = nil
+  end
+  if inst._onAppearAnimOver ~= nil then
+    inst:RemoveEventCallback("animover", inst._onAppearAnimOver)
+    inst._onAppearAnimOver = nil
+  end
+  if inst.AnimState ~= nil then
+    inst.AnimState:SetDeltaTimeMultiplier(1)
+  end
+end
+
+local function StartAppearSpeedBoost(inst)
+  ClearAppearSpeedBoost(inst)
+  inst.AnimState:SetDeltaTimeMultiplier(1.5)
+  inst._onAppearAnimOver = function()
+    ClearAppearSpeedBoost(inst)
+  end
+  inst:ListenForEvent("animover", inst._onAppearAnimOver)
+  inst._appearSpeedTask = inst:DoTaskInTime(0.6, function()
+    ClearAppearSpeedBoost(inst)
+  end)
+end
+
 -- ────────────────────────────────────────────────────────
 -- 部署态：投掷落地 / 技能放置后转地面建筑
 -- 无实体碰撞（棋子出生即不参与实体碰撞，部署时无需再移除碰撞体）
 -- 网格注册统一走这里：投掷/拈子剑/连星/读档恢复 → 自动重建占用表
 -- ────────────────────────────────────────────────────────
-local function ApplyCellOccupiedState(inst)
+local function ApplyCellOccupiedState(inst, overwrite)
   if inst._wang_cell_occupied:value() then
     local x, _, z = inst.Transform:GetWorldPosition()
-    local gx, gz = Grid:WorldToCell(x, z)
-    local registered = Grid:Register(inst, gx, gz)
+    local span = (inst._wang_is_large ~= nil and inst._wang_is_large:value()) and 2 or (inst._gridSpan or 1)
+    local gx, gz = Grid:CenterToSpanAnchor(x, z, span)
+    local registered = Grid:Register(inst, gx, gz, span, overwrite)
     if not registered and not TheWorld.ismastersim then
       -- 同格替换时旧实体的删除消息可能稍后到达，客户端等它释放后再登记。
       if inst._cellOccupiedRetryTask == nil then
@@ -318,22 +348,42 @@ local function OnCellOccupiedDirty(inst)
   end
 end
 
+local function OnIsLargeDirty(inst)
+  if not TheWorld.ismastersim then
+    ApplyCellOccupiedState(inst)
+  end
+end
+
 local function OnGridEntityRemove(inst)
   -- 删除实体时客户端也要清本地缓存；邻子残留只有服务端伤害计算需要。
   Grid:Unregister(inst, TheWorld.ismastersim and inst._isdeployed == true)
 end
 
-local function DeclareCellOccupied(inst)
+local function DeclareCellOccupied(inst, overwrite)
   local x, _, z = inst.Transform:GetWorldPosition()
-  local gx, gz = Grid:WorldToCell(x, z)
-  local current = Grid:GetPiece(gx, gz)
-  if current ~= nil and current ~= inst then
-    return false
+  local span = inst._gridSpan or 1
+  local gx, gz = Grid:CenterToSpanAnchor(x, z, span)
+  if not overwrite then
+    for _, existing in ipairs(Grid:GetPiecesInArea(gx, gz, span)) do
+      if existing ~= inst then
+        return false
+      end
+    end
   end
   if not inst._wang_cell_occupied:value() then
     inst._wang_cell_occupied:set(true)
   end
-  return ApplyCellOccupiedState(inst)
+  return ApplyCellOccupiedState(inst, overwrite)
+end
+
+local function SetLargePiece(inst, isLarge)
+  isLarge = isLarge == true
+  inst._gridSpan = isLarge and 2 or 1
+  if inst._wang_is_large ~= nil and inst._wang_is_large:value() ~= isLarge then
+    inst._wang_is_large:set(isLarge)
+  end
+  local scale = isLarge and 2 or 1
+  inst.Transform:SetScale(scale, scale, scale)
 end
 
 -- 占格后棋子已经不再是普通可堆叠物品。直接卸载 stackable 会同步移除 _stackable 标签，
@@ -345,8 +395,8 @@ local function DisableStacking(inst)
 end
 
 -- 延迟落子 / 投掷使用：调用前必须先确定 Transform；随后只声明“我占当前格”。
-local function ReserveDeployCell(inst)
-  if inst._isdeployed or not DeclareCellOccupied(inst) then
+local function ReserveDeployCell(inst, overwrite)
+  if inst._isdeployed or not DeclareCellOccupied(inst, overwrite) then
     return false
   end
   DisableStacking(inst)
@@ -361,11 +411,11 @@ local function SetDeployedState(inst, options)
   if inst._isdeployed then
     return true
   end
-  if not DeclareCellOccupied(inst) then
+  options = options or {}
+  if not DeclareCellOccupied(inst, options.overwrite) then
     return false
   end
   DisableStacking(inst)
-  options = options or {}
 
   inst._isdeployed = true
   inst.persists = true
@@ -380,9 +430,11 @@ local function SetDeployedState(inst, options)
     Audio.PlayPiecePlace(inst)
   end
   if options.playappear then
+    StartAppearSpeedBoost(inst)
     inst.AnimState:PlayAnimation("ChuXian", false)
     inst.AnimState:PushAnimation("WeiJiHuo", true)
   else
+    ClearAppearSpeedBoost(inst)
     inst.AnimState:PlayAnimation("WeiJiHuo", true)
     if options.randomize then
       RandomizeAnimFrame(inst)
@@ -539,6 +591,7 @@ local function OnProjectileRemove(inst)
 end
 
 local function OnRemove(inst)
+  ClearAppearSpeedBoost(inst)
   StopProximityTrap(inst)
   Skill3MapMarkers:Unregister(inst)
   PieceLimit:Unregister(inst)
@@ -555,6 +608,7 @@ local function OnSave(inst, data)
   data.deployment_order = inst._deployOrder
   data.isdeployed = inst._isdeployed
   data.islinked = inst._islinked
+  data.isLarge = inst._gridSpan == 2 or nil
 end
 
 local function OnLoad(inst, data)
@@ -571,8 +625,11 @@ local function OnLoad(inst, data)
   inst._deployTime = data.deployed_age ~= nil and (GetTime() - data.deployed_age) or nil
   inst._deployOrder = data.deployment_order
 
+  if data.isLarge then
+    SetLargePiece(inst, true)
+  end
   if data.isdeployed then
-    SetDeployedState(inst, { silent = true, randomize = true })
+    SetDeployedState(inst, { silent = true, randomize = true, overwrite = true })
   end
   if data.islinked then
     inst:EnterLinkState()
@@ -613,8 +670,10 @@ local function fn()
 
   -- 占格是棋子自身的联网状态。位置必须先确定，再把此位设为 true；客户端 dirty 后按当前 Transform 登记本地网格。
   inst._wang_cell_occupied = net_bool(inst.GUID, "piece._wang_cell_occupied", "piece_cell_occupied_dirty")
+  inst._wang_is_large = net_bool(inst.GUID, "piece._wang_is_large", "piece_is_large_dirty")
   inst.stackable_CanStackWithFn = CanStackPieceWith
   inst:ListenForEvent("piece_cell_occupied_dirty", OnCellOccupiedDirty)
+  inst:ListenForEvent("piece_is_large_dirty", OnIsLargeDirty)
   inst:ListenForEvent("onremove", OnGridEntityRemove)
 
   -- 部署是一次性状态，用父棋子的 1 bit net_bool 通知各客户端创建本地脚底 FX。
@@ -635,6 +694,7 @@ local function fn()
 
   inst._isdeployed = false
   inst._islinked = false -- 连接态（连星）标志
+  inst._gridSpan = 1
   inst._proxTask = nil   -- 仅普通部署态运行；连星/物品等其它状态均关闭
 
   -- AddComponent("complexprojectile") 原本会自动注册这组组件动作；现在物品与飞行 prefab 分离，
@@ -729,6 +789,22 @@ local function fn()
     inst:Remove()
   end
 
+  -- 遇阻挡落下立即被动引爆：未曾入网驻留，直接按当前格计算邻子伤害并写入残留加成。
+  inst.InstantPassiveExplode = function(_, gx, gz)
+    local span = inst._gridSpan or 1
+    if gx == nil or gz == nil then
+      local x, _, z = inst.Transform:GetWorldPosition()
+      gx, gz = Grid:CenterToSpanAnchor(x, z, span)
+    end
+    local damage = GetExplodeDamage(inst, 1, gx, gz)
+    local range = EXPLODE_RANGE * inst._explodeRangeMultiplier
+    AoEExplode(inst, inst, damage, range, false)
+    SpawnExplodeFx(inst, false, inst._explodeRangeMultiplier)
+    Audio.PlaySfx(inst, "piece_passive_explode", 0.65)
+    Grid:MarkRemovedArea(gx, gz, span)
+    inst:Remove()
+  end
+
   -- 连接态（连星）：关闭普通部署态的接近陷阱，只保留连接行为。
   -- 连接本身由 electricconnector 管理（ConnectTo 建连 / 读档 LoadPostPass 重连）
   -- 可重复调用（幂等）：已是连接态则直接返回
@@ -741,6 +817,7 @@ local function fn()
   end
 
   -- 属性和 Transform 由外部先设好；预部署只声明当前格占用，完成动作后 DeployPiece 显形。
+  inst.SetLargePiece = SetLargePiece
   inst.ReserveDeployCell = ReserveDeployCell
   inst.DeployPiece = SetDeployedState
 

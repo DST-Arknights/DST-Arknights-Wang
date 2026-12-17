@@ -7,6 +7,7 @@ local ARK_CONSTANTS = require("ark_constants")
 local Grid = require("wang_piecegrid")
 local PieceResource = require("wang_piece_resource")
 local GetEliteBonusDamage = require("wang_piece_damage")
+local Skill3Deploy = require("wang_skill3_deploy")
 local Skill3MapMarkers = require("wang_skill3_mapmarkers")
 local Audio = require("wang_audio")
 
@@ -905,13 +906,13 @@ AddStategraphState("wilson", State {
   end,
 })
 
--- 跟随落子由每 0.25 秒一枚改为每 0.20 秒一枚：频率 ×1.25。
+-- 跟随落子由每 0.25 秒一枚改为每 0.20 秒一枚：频率 ×1.25；大棋子占 2×2 格，四方步长为 ±2。
 local WANG_SKILL3_AUTO_INTERVAL = 0.20
 local WANG_SKILL3_DIRECTIONS = {
-  { 0, 1 },
-  { 1, 0 },
-  { 0, -1 },
-  { -1, 0 },
+  { 0, 2 },
+  { 2, 0 },
+  { 0, -2 },
+  { -2, 0 },
 }
 
 local function HasNianziSword(doer)
@@ -933,47 +934,44 @@ end
 
 local function OnWangSkill3ManualDeploy(inst, data)
   local skill = inst.components.ark_skill:GetSkill("wang_skill3")
-  local levelParams = skill:GetLevelParams()
-  local gx, gz = Grid:WorldToCell(data.x, data.z)
-  local pending = {}
-  local bulletLimit = math.min(#WANG_SKILL3_DIRECTIONS, skill.data.bulletCount)
-  for index = 1, bulletLimit do
-    local direction = WANG_SKILL3_DIRECTIONS[index]
-    local cellX = gx + direction[1]
-    local cellZ = gz + direction[2]
-    local x, z = Grid:CellCenter(cellX, cellZ)
-    if not Grid:IsOccupied(cellX, cellZ) and TheWorld.Map:IsPassableAtPoint(x, 0, z) then
-      local piece = SpawnPrefab("piece")
-      piece._baseDamage = TUNING.WANG.PIECE_BASE_DAMAGE
-      piece._eliteBonusDamage = GetEliteBonusDamage(inst)
-      piece._damageMultiplier = levelParams.damageMultiplier
-      piece._explodeRangeMultiplier = levelParams.explodeRangeMultiplier
-      piece._neighborMode = "square"
-      piece._deployer = inst
-      piece.ark_targeting_owner_userid = inst.userid
-      piece.Transform:SetPosition(x, 0, z)
-      if piece:ReserveDeployCell() then
-        table.insert(pending, { piece = piece, x = x, z = z })
-      else
-        piece:Remove()
-      end
-    end
+  if skill == nil then
+    return
   end
-  if #pending == 0 then
-    if not PieceResource.HasAny(inst) then
+
+  local gx, gz = data.gx, data.gz
+  if gx == nil or gz == nil then
+    gx, gz = Grid:WorldToSpanAnchor(data.x, data.z, 2)
+  end
+
+  local bulletLimit = math.min(#WANG_SKILL3_DIRECTIONS, skill.data.bulletCount or 0)
+  if bulletLimit <= 0 then
+    if skill:IsActivating() and not PieceResource.HasAny(inst) then
       skill:Cancel(true)
     end
     return
   end
-  skill:CutBullet(#pending)
-  for index, entry in ipairs(pending) do
-    entry.piece:DoTaskInTime((index - 1) * WANG_SKILL3_AUTO_INTERVAL, function()
-      if entry.piece:IsValid() then
-        entry.piece:DeployPiece({ playappear = true })
-      end
+
+  -- CutBullet 归零时可能触发技能状态切换，提前快照等级与强化参数。
+  local levelParams = skill:GetLevelParams()
+  local deployOpts = {
+    eliteBonusDamage = GetEliteBonusDamage(inst),
+    damageMultiplier = levelParams.damageMultiplier,
+    explodeRangeMultiplier = levelParams.explodeRangeMultiplier,
+    userid = inst.userid,
+    silent = false,
+  }
+  skill:CutBullet(bulletLimit)
+
+  for index = 1, bulletLimit do
+    local direction = WANG_SKILL3_DIRECTIONS[index]
+    local targetGx = gx + direction[1]
+    local targetGz = gz + direction[2]
+    TheWorld:DoTaskInTime((index - 1) * WANG_SKILL3_AUTO_INTERVAL, function()
+      Skill3Deploy.DeployLargePiece(inst, targetGx, targetGz, deployOpts)
     end)
   end
-  if not PieceResource.HasAny(inst) then
+
+  if skill:IsActivating() and not PieceResource.HasAny(inst) then
     skill:Cancel(true)
   end
 end

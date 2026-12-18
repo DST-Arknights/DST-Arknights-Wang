@@ -111,29 +111,33 @@ local function CanDeployNormalCell(self, map, gx, gz, x, z)
 end
 
 -- 普通部署自动外扩：跳过已占格、IsGroundTargetBlocked 和不可通行地块，不绕开普通树木/矿石/建筑。
-function Grid:FindNearestDeployCell(map, startGx, startGz, startX, startZ, maxRadius)
+-- 优先比较候选格中心到原始落点 (refX, refZ) 的距离，避免格心吸附后总是偏向固定角落。
+function Grid:FindNearestDeployCell(map, startGx, startGz, startX, startZ, maxRadius, refX, refZ)
   if CanDeployNormalCell(self, map, startGx, startGz, startX, startZ) then
     return startX, startZ, startGx, startGz
   end
 
   local radius = maxRadius or DEFAULT_DEPLOY_SEARCH_RADIUS
+  local anchorX = refX or startX
+  local anchorZ = refZ or startZ
   local bestDistSq = math.huge
   local bestX, bestZ, bestGx, bestGz = nil, nil, nil, nil
   for r = 1, radius do
-    if r * r >= bestDistSq then
+    local minRingDist = math.max(0, (r - 0.5) * GRID_SIZE)
+    if minRingDist * minRingDist >= bestDistSq then
       break
     end
     for dx = -r, r do
       for dz = -r, r do
         if math.abs(dx) == r or math.abs(dz) == r then
-          local distSq = dx * dx + dz * dz
-          if distSq < bestDistSq then
-            local gx, gz = startGx + dx, startGz + dz
-            local sx, sz = self:CellCenter(gx, gz)
-            if CanDeployNormalCell(self, map, gx, gz, sx, sz) then
-              bestDistSq = distSq
-              bestX, bestZ, bestGx, bestGz = sx, sz, gx, gz
-            end
+          local gx, gz = startGx + dx, startGz + dz
+          local sx, sz = self:CellCenter(gx, gz)
+          local distX = sx - anchorX
+          local distZ = sz - anchorZ
+          local distSq = distX * distX + distZ * distZ
+          if distSq < bestDistSq and CanDeployNormalCell(self, map, gx, gz, sx, sz) then
+            bestDistSq = distSq
+            bestX, bestZ, bestGx, bestGz = sx, sz, gx, gz
           end
         end
       end

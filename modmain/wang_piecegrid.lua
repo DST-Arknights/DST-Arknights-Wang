@@ -108,7 +108,7 @@ ACTIONS.TOSS.fn = function(act)
         targetPos = Vector3(sx, 0, sz)
         explodeOnHit = true
       else
-        local deployX, deployZ = WANG_GRID:FindNearestDeployCell(map, gx, gz, sx, sz)
+        local deployX, deployZ = WANG_GRID:FindNearestDeployCell(map, gx, gz, sx, sz, nil, pos.x, pos.z)
         if deployX == nil then
           return false
         end

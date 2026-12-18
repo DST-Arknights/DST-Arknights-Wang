@@ -72,8 +72,8 @@ AddAction("WANG_LUOZI", STRINGS.ACTIONS.WANG_LUOZI, function(act)
     return true
   end
 
-  -- 普通落子不绕开普通树木/矿石/建筑；若目标格已占或被地形阻挡，则自动向外寻找最近合法空格。
-  local deployX, deployZ = Grid:FindNearestDeployCell(map, gx, gz, sx, sz)
+  -- 普通落子不绕开普通树木/矿石/建筑；若目标格已占或被地形阻挡，则按原始点击位置偏移方向寻找最近合法空格。
+  local deployX, deployZ = Grid:FindNearestDeployCell(map, gx, gz, sx, sz, nil, pos.x, pos.z)
   if deployX == nil then
     return false, "CELL_OCCUPIED"
   end

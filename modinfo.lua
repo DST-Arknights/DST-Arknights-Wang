@@ -8,27 +8,29 @@ name = T({
     en = "Wang",
     zh = "望"
 })
-version = "1.1.9"
+version = "1.1.10"
 
 -- 版本更新说明（由发布脚本自动维护，请勿手动编辑）
 local UPDATE_EN = [[
+v1.1.10 (2026-12-19)
+- Raised right-click placement priority whenever the Nianzi Sword is equipped (not only during World Endgame); regular placement automatically searches up to 10 cells outward for the nearest valid open cell when occupied or blocked (skipping impassable terrain without avoiding regular trees/rocks/structures), and directly clicking impassable terrain triggers an immediate passive explosion.
+- Removed the Nianzi Sword's hammer tool function and replaced it with a ranged left-click "Lift" action on deployed Black Stones (reusing the placement animation with a smoke puff and dropping a regular Black Stone); regular hammers and bosses can still dismantle stones.
+- Thrown Black Stones now share the same server-side auto-expanding cell search and impassable-terrain passive explosion so flight trajectories always match the final landing cell, and removed the redundant client-side grid occupancy network sync.
+- Enabled grid center snapping so placed and thrown Black Stones align neatly to cell centers.
+---
 v1.1.9 (2026-12-19)
 - Black Stones placed during World Endgame (including four-direction follow-ups) now render at 1.5x size instead of 2x; their 2x2 cell occupancy and other effects are unchanged.
----
-v1.1.8 (2026-12-17)
-- Black Stones placed during World Endgame (including four-direction follow-ups) are now 2x in size and occupy 2x2 cells, with matching follow-up spacing.
-- Increased Nianzi Sword right-click placement priority and range during World Endgame so stones can be placed even over entities or impassable terrain; the initial stone drops immediately without windup, detonates existing stones passively while keeping the new large stone, or triggers an immediate passive explosion when blocked by obstacles or impassable terrain.
-- Increased the deploy appear animation speed of all Black Stones to 1.5x.
 ]]
 
 local UPDATE_ZH = [[
+v1.1.10 (2026-12-19)
+- 提高手持拈子剑时的右键落子优先级（不再限于「天下劫」期间）；普通落子在目标格被占用或被阻挡时会在附近 10 格内自动寻找最近合法空格（跳过不可通行地块，不绕开普通树木/矿石/建筑），直点不可通行地块时立即被动引爆。
+- 移除拈子剑的锤子功能，改为左键指向已部署黑子时执行远程「起子」回收（复用落子动作并冒烟掉落普通黑子）；普通锤子与 Boss 仍可正常拆除黑子。
+- 手投黑子同步改为服务端自动外扩寻址与不可通行地块落地被动引爆，确保飞行轨迹与最终落点一致，并精简移除客户端棋格占用网络同步。
+- 开启棋格中心吸附，使落子与投掷部署统一对齐格心。
+---
 v1.1.9 (2026-12-19)
 - 「天下劫」期间落下的黑子（含四方追加）外观动画大小由 2 倍调整为 1.5 倍，2×2 占格与其他效果不变。
----
-v1.1.8 (2026-12-17)
-- 「天下劫」期间落下的黑子（含四方追加）改为 2 倍大小并占用 2×2 棋格，四方追加间距同步扩大。
-- 提高「天下劫」期间拈子剑落子的右键优先级与施法距离，指向实体或不可通行区域也可直接落子；第一发黑子取消前摇立即落下，目标区域有已有黑子时被动引爆旧黑子并保留新大黑子，遇其他阻挡或不可通行地形时落下立即被动引爆。
-- 所有黑子的部署出现动画播放速度提升至 1.5 倍。
 ]]
 
 description = T({

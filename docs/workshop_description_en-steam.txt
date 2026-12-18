@@ -69,15 +69,15 @@ Wang starts with the [b]Cloud Beast[/b], a beast-shaped chess box that follows h
 
 Recipe: [b]10 Gold Nuggets, 10 Living Logs, and 10 Nightmare Fuel[/b].
 
-The Nianzi Sword has no durability and deals area damage with melee attacks. With it equipped, [b]right-click the ground[/b] to spend a carried Black Stone and place it.
+The Nianzi Sword has no durability and deals area damage with melee attacks. While equipped, [b]right-click takes priority[/b] to place a Black Stone at the target or the nearest open cell (clicking directly on impassable terrain triggers an immediate passive explosion); [b]left-click a deployed stone[/b] to lift and reclaim it from range.
 
-You can also equip a [b]Black Stone[/b] in your hand and right-click to throw it to a chosen spot. It deals a small amount of area damage on landing and deploys there.
+You can also equip a [b]Black Stone[/b] in your hand and right-click to throw it. It deals a small amount of area damage on landing and deploys there, automatically shifting to the nearest open cell if occupied, or triggering a passive explosion if thrown directly onto impassable terrain.
 
 [h2]Black Stones and Board Setup[/h2]
 
-Black Stones are placed on a grid, with [b]one stone per tile[/b].
+Black Stones snap to grid centers, with [b]one stone per tile[/b].
 
-The number of stones Wang can deploy increases as he grows. If he places more after reaching the limit, his oldest deployed stone disappears. Deployed stones can be reclaimed with a [b]hammer or the Nianzi Sword[/b].
+The number of stones Wang can deploy increases as he grows. If he places more after reaching the limit, his oldest deployed stone disappears. Deployed stones can be reclaimed by [b]left-clicking with the Nianzi Sword (Lift) or with a hammer[/b].
 
 A regular Black Stone becomes a trap when deployed. It detonates when a hostile creature or animal approaches. Players do not trigger proximity detonation, but can still be caught in the blast.
 

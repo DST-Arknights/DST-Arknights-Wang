@@ -1,4 +1,16 @@
 # 版本更新记录
+## v1.1.10 (2026-12-19)
+
+- 提高手持拈子剑时的右键落子优先级（不再限于「天下劫」期间）；普通落子在目标格被占用或被阻挡时会在附近 10 格内自动寻找最近合法空格（跳过不可通行地块，不绕开普通树木/矿石/建筑），直点不可通行地块时立即被动引爆。
+- 移除拈子剑的锤子功能，改为左键指向已部署黑子时执行远程「起子」回收（复用落子动作并冒烟掉落普通黑子）；普通锤子与 Boss 仍可正常拆除黑子。
+- 手投黑子同步改为服务端自动外扩寻址与不可通行地块落地被动引爆，确保飞行轨迹与最终落点一致，并精简移除客户端棋格占用网络同步。
+- 开启棋格中心吸附，使落子与投掷部署统一对齐格心。
+---
+- Raised right-click placement priority whenever the Nianzi Sword is equipped (not only during World Endgame); regular placement automatically searches up to 10 cells outward for the nearest valid open cell when occupied or blocked (skipping impassable terrain without avoiding regular trees/rocks/structures), and directly clicking impassable terrain triggers an immediate passive explosion.
+- Removed the Nianzi Sword's hammer tool function and replaced it with a ranged left-click "Lift" action on deployed Black Stones (reusing the placement animation with a smoke puff and dropping a regular Black Stone); regular hammers and bosses can still dismantle stones.
+- Thrown Black Stones now share the same server-side auto-expanding cell search and impassable-terrain passive explosion so flight trajectories always match the final landing cell, and removed the redundant client-side grid occupancy network sync.
+- Enabled grid center snapping so placed and thrown Black Stones align neatly to cell centers.
+
 
 ## v1.1.9 (2026-12-19)
 

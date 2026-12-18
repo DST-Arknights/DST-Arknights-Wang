@@ -294,14 +294,19 @@ local function ClearAppearSpeedBoost(inst)
   end
 end
 
+local APPEAR_ANIM_SPEED = 1
+
 local function StartAppearSpeedBoost(inst)
   ClearAppearSpeedBoost(inst)
-  inst.AnimState:SetDeltaTimeMultiplier(1.5)
+  if APPEAR_ANIM_SPEED == 1 then
+    return
+  end
+  inst.AnimState:SetDeltaTimeMultiplier(APPEAR_ANIM_SPEED)
   inst._onAppearAnimOver = function()
     ClearAppearSpeedBoost(inst)
   end
   inst:ListenForEvent("animover", inst._onAppearAnimOver)
-  inst._appearSpeedTask = inst:DoTaskInTime(0.6, function()
+  inst._appearSpeedTask = inst:DoTaskInTime(0.9, function()
     ClearAppearSpeedBoost(inst)
   end)
 end
@@ -326,12 +331,12 @@ local function DeclareCellOccupied(inst, overwrite)
   return Grid:Register(inst, gx, gz, span, overwrite)
 end
 
--- 大棋子（三技能落子）只放大外观动画；占格仍为 2×2。
-local LARGE_PIECE_SCALE = 1.5
+-- 大棋子（三技能落子）外观 1.7 倍，占格 3×3（中心与小格格心对齐）。
+local LARGE_PIECE_SCALE = 1.7
 
 local function SetLargePiece(inst, isLarge)
   isLarge = isLarge == true
-  inst._gridSpan = isLarge and 2 or 1
+  inst._gridSpan = isLarge and 3 or 1
   local scale = isLarge and LARGE_PIECE_SCALE or 1
   inst.Transform:SetScale(scale, scale, scale)
 end
@@ -565,7 +570,7 @@ local function OnSave(inst, data)
   data.deployment_order = inst._deployOrder
   data.isdeployed = inst._isdeployed
   data.islinked = inst._islinked
-  data.isLarge = inst._gridSpan == 2 or nil
+  data.isLarge = inst._gridSpan > 1 or nil
 end
 
 local function OnLoad(inst, data)

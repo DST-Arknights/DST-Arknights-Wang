@@ -906,13 +906,13 @@ AddStategraphState("wilson", State {
   end,
 })
 
--- 跟随落子由每 0.25 秒一枚改为每 0.20 秒一枚：频率 ×1.25；大棋子占 2×2 格，四方步长为 ±2。
+-- 跟随落子间隔 0.20 秒；大棋子占 3×3 格，四方步长为 ±3。
 local WANG_SKILL3_AUTO_INTERVAL = 0.20
 local WANG_SKILL3_DIRECTIONS = {
-  { 0, 2 },
-  { 2, 0 },
-  { 0, -2 },
-  { -2, 0 },
+  { 0, 3 },
+  { 3, 0 },
+  { 0, -3 },
+  { -3, 0 },
 }
 
 local function HasNianziSword(doer)
@@ -940,7 +940,7 @@ local function OnWangSkill3ManualDeploy(inst, data)
 
   local gx, gz = data.gx, data.gz
   if gx == nil or gz == nil then
-    gx, gz = Grid:WorldToSpanAnchor(data.x, data.z, 2)
+    gx, gz = Grid:WorldToSpanAnchor(data.x, data.z, 3)
   end
 
   local bulletLimit = math.min(#WANG_SKILL3_DIRECTIONS, skill.data.bulletCount or 0)

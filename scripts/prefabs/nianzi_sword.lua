@@ -68,6 +68,7 @@ local function fn()
   inst.AnimState:PlayAnimation("idle")
 
   inst:AddTag("weapon")
+  inst:AddTag("allow_action_on_impassable")
 
   -- 落子 POINT 采集器挂载组件（客户端同样加载，供右键地面生成落子动作）
   inst:AddComponent("nianzi_sword")

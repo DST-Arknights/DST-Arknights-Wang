@@ -56,7 +56,7 @@ function Grid:CellCenter(gx, gz)
   return (gx + 0.5) * GRID_SIZE, (gz + 0.5) * GRID_SIZE
 end
 
--- 世界坐标 -> span×span 区域左下锚点格坐标（span=2 时按 4×4 粗网格对齐）。
+-- 世界坐标 -> span×span 区域左下锚点格坐标（span=3 时按 6×6 粗网格对齐，中心与 1×1 小格心重合）。
 function Grid:WorldToSpanAnchor(x, z, span)
   span = span or 1
   if span <= 1 then
@@ -78,7 +78,7 @@ function Grid:CenterToSpanAnchor(cx, cz, span)
   if span <= 1 then
     return self:WorldToCell(cx, cz)
   end
-  return math.floor(cx / GRID_SIZE + 0.5) - 1, math.floor(cz / GRID_SIZE + 0.5) - 1
+  return math.floor(cx / GRID_SIZE + 0.5 - span * 0.5), math.floor(cz / GRID_SIZE + 0.5 - span * 0.5)
 end
 
 -- 世界坐标吸附；仅此接口同时接收/返回世界坐标。

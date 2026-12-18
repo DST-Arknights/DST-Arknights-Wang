@@ -31,8 +31,8 @@ AddAction("WANG_LUOZI", STRINGS.ACTIONS.WANG_LUOZI, function(act)
     if not PieceResource.TryConsume(doer, 1) then
       return false, "NO_PIECES"
     end
-    local gx, gz = Grid:WorldToSpanAnchor(pos.x, pos.z, 2)
-    local sx, sz = Grid:SpanCenter(gx, gz, 2)
+    local gx, gz = Grid:WorldToSpanAnchor(pos.x, pos.z, 3)
+    local sx, sz = Grid:SpanCenter(gx, gz, 3)
     local levelParams = skill:GetLevelParams()
     Skill3Deploy.DeployLargePiece(doer, gx, gz, {
       damageMultiplier = levelParams.damageMultiplier,
@@ -119,21 +119,32 @@ ACTIONS.WANG_QIZI.extra_arrive_dist = function(doer)
   return IsSkill3Active(doer) and WANG_SKILL3_EXTRA_DIST or 0
 end
 
--- 手持拈子剑时，右键优先响应落子（悬停实体/已有棋子/海洋/虚空均生效；具体部署或引爆由服务端结算）。
+-- 手持拈子剑时：
+--   三技能期间：右键强制优先响应落子（悬停实体/已有棋子/海洋/虚空均生效）。
+--   普通模式：让位给所有非 LOOKAT 的真实右键交互（容器/骑牛/门/配方交流/NPC 等），
+--             仅在无动作或仅有 LOOKAT 时兜底返回落子；具体部署或引爆由服务端结算。
 AddComponentPostInit("playeractionpicker", function(self)
   ArkHookFunction(self, "GetRightClickActions", function(next, picker, position, target, spellbook)
     local inst = picker.inst
-    if not picker.disable_right_click
+    local canUseSwordRmb = not picker.disable_right_click
         and spellbook == nil
         and position ~= nil
         and not inst:HasTag("playerghost")
         and not (inst.components.playercontroller ~= nil and inst.components.playercontroller:IsAOETargeting())
-        and (target == nil or not picker.containers[target]) then
+        and (target == nil or not picker.containers[target])
+    if canUseSwordRmb then
       local inventory = inst.replica ~= nil and inst.replica.inventory or nil
       if inventory ~= nil and inventory:GetActiveItem() == nil then
         local equipitem = inventory:GetEquippedItem(EQUIPSLOTS.HANDS)
         if equipitem ~= nil and equipitem:IsValid() and equipitem.prefab == "nianzi_sword"
             and PieceResource.HasAny(inst) then
+          if IsSkill3Active(inst) then
+            return picker:SortActionList({ ACTIONS.WANG_LUOZI }, position, equipitem)
+          end
+          local actions = next(picker, position, target, spellbook)
+          if actions ~= nil and (#actions > 1 or (#actions == 1 and actions[1].action ~= ACTIONS.LOOKAT)) then
+            return actions
+          end
           return picker:SortActionList({ ACTIONS.WANG_LUOZI }, position, equipitem)
         end
       end
@@ -176,30 +187,27 @@ local function FaceActionTarget(inst, action)
 end
 
 -- 落子 sg（wilson / wilson_client 共享）：
--- 播剑普通攻击挥一下（atk_pre → atk），Frame 7 执行落子
+-- 播剑普通攻击挥一下（atk_pre → atk），第 0 帧立即执行落子/起子，与挥剑同步
 -- 结束用 FrameEvent（不用 animover，避免 atk_pre 播完即退）
--- TODO: 帧数待剑动画确定后微调
 local wangLuoziState = State {
   name = "wang_luozi",
   tags = { "doing", "busy" },
   server_states = { "wang_luozi" },
   onenter = function(inst, data)
     local action = inst:GetBufferedAction()
-    if action ~= nil and not TheWorld.ismastersim then
-      inst:PerformPreviewBufferedAction()
-    end
     inst.components.locomotor:Stop()
     inst.AnimState:PlayAnimation("atk_pre")
     inst.AnimState:PushAnimation("atk", false)
     FaceActionTarget(inst, action)
+    if action ~= nil then
+      if TheWorld.ismastersim then
+        inst:PerformBufferedAction()
+      else
+        inst:PerformPreviewBufferedAction()
+      end
+    end
   end,
   timeline = {
-    FrameEvent(7, function(inst)
-      if not TheWorld.ismastersim then
-        return
-      end
-      inst:PerformBufferedAction()
-    end),
     FrameEvent(15, function(inst) inst.sg:GoToState("idle") end),
   },
 }

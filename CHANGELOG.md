@@ -1,5 +1,11 @@
 # 版本更新记录
 
+## v1.1.9 (2026-12-19)
+
+- 「天下劫」期间落下的黑子（含四方追加）外观动画大小由 2 倍调整为 1.5 倍，2×2 占格与其他效果不变。
+---
+- Black Stones placed during World Endgame (including four-direction follow-ups) now render at 1.5x size instead of 2x; their 2x2 cell occupancy and other effects are unchanged.
+
 ## v1.1.8 (2026-12-17)
 
 - 「天下劫」期间落下的黑子（含四方追加）改为 2 倍大小并占用 2×2 棋格，四方追加间距同步扩大。

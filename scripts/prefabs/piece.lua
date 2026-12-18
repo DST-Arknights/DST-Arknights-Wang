@@ -376,13 +376,16 @@ local function DeclareCellOccupied(inst, overwrite)
   return ApplyCellOccupiedState(inst, overwrite)
 end
 
+-- 大棋子（三技能落子）只放大外观动画；占格仍为 2×2。
+local LARGE_PIECE_SCALE = 1.5
+
 local function SetLargePiece(inst, isLarge)
   isLarge = isLarge == true
   inst._gridSpan = isLarge and 2 or 1
   if inst._wang_is_large ~= nil and inst._wang_is_large:value() ~= isLarge then
     inst._wang_is_large:set(isLarge)
   end
-  local scale = isLarge and 2 or 1
+  local scale = isLarge and LARGE_PIECE_SCALE or 1
   inst.Transform:SetScale(scale, scale, scale)
 end
 

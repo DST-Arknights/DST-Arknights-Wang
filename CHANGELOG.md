@@ -1,4 +1,10 @@
 # 版本更新记录
+## v1.1.11 (2026-12-19)
+
+- 优化拈子剑落子与手投黑子的自动外扩选格：优先按原始点击位置偏移方向选取最近合法空格，避免开启格心吸附后偏向固定角落，并修正外环早停判定。
+---
+- Improved auto-expanding cell selection for Nianzi Sword placement and thrown Black Stones: candidates are now ranked by distance from the raw click position to avoid fixed-corner bias with grid center snapping, and fixed the outer-ring early-stop bound.
+
 ## v1.1.10 (2026-12-19)
 
 - 提高手持拈子剑时的右键落子优先级（不再限于「天下劫」期间）；普通落子在目标格被占用或被阻挡时会在附近 10 格内自动寻找最近合法空格（跳过不可通行地块，不绕开普通树木/矿石/建筑），直点不可通行地块时立即被动引爆。

@@ -1,7 +1,7 @@
 -- ════════════════════════════════════════════════════════
--- 棋子投掷：服务端网格检查与起飞属性初始化
--- 主客机都维护本地网格缓存；客户端 CanTossInWorld O(1) 查询，服务端动作执行处再做权威检查。
--- 包一层原版 ACTIONS.TOSS.fn：黑子目标格已有棋子实体 → 不投掷、棋子不消耗（仍留在手上/堆叠）。
+-- 棋子投掷：服务端网格寻址与起飞属性初始化
+-- 客户端不做占格拦截；服务端 ACTIONS.TOSS.fn 在 Launch 前决定最终落点，确保飞行轨迹与落点一致。
+-- 目标格可通行时自动外扩至最近合法空格；目标格不可通行时飞至目标格并触发被动引爆。
 -- 仅对 prefab == "piece" 生效，水球/鞭炮等其它 TOSS 物品不受影响。
 -- ════════════════════════════════════════════════════════
 local WANG_GRID = require "wang_piecegrid"
@@ -95,9 +95,24 @@ ACTIONS.TOSS.fn = function(act)
         return false
       end
 
-      local gx, gz = WANG_GRID:WorldToCell(pos.x, pos.z)
-      if WANG_GRID:IsOccupied(gx, gz) then
+      local map = TheWorld.Map
+      if map == nil then
         return false
+      end
+
+      local gx, gz = WANG_GRID:WorldToCell(pos.x, pos.z)
+      local sx, sz = WANG_GRID:SnapWorldPos(pos.x, pos.z)
+      local targetPos
+      local explodeOnHit = false
+      if not map:IsPassableAtPoint(sx, 0, sz) then
+        targetPos = Vector3(sx, 0, sz)
+        explodeOnHit = true
+      else
+        local deployX, deployZ = WANG_GRID:FindNearestDeployCell(map, gx, gz, sx, sz)
+        if deployX == nil then
+          return false
+        end
+        targetPos = Vector3(deployX, 0, deployZ)
       end
 
       -- 参考原版弹弓/船炮：消耗库存物品，另外生成专用飞行 prefab。
@@ -114,10 +129,11 @@ ACTIONS.TOSS.fn = function(act)
       consumed:Remove()
 
       InitPieceProjectile(projectile, act.doer)
+      projectile._wang_explode_on_hit = explodeOnHit
       local x, y, z = act.doer.Transform:GetWorldPosition()
       projectile.Transform:SetPosition(x, y, z)
-      FitPieceTossSpeed(projectile, act.doer, pos)
-      projectile.components.complexprojectile:Launch(pos, act.doer)
+      FitPieceTossSpeed(projectile, act.doer, targetPos)
+      projectile.components.complexprojectile:Launch(targetPos, act.doer)
 
       if act.from_map then
         act.doer:CloseMinimap()

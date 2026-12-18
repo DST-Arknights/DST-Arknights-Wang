@@ -1,7 +1,7 @@
 -- ════════════════════════════════════════════════════════
 -- 拈子剑（望的武器）
--- 近战武器，攻击附带 1 格溅射伤害；可锤建筑但不破坏（HAMMER 效率 0）
--- 右键点击地面落子：消耗背包一枚黑子，目标点生成部署态棋子（播 ChuXian 出现动画）
+-- 近战武器，攻击附带 1 格溅射伤害
+-- 右键点击落子（自动外扩找空格，直点不可通行地块立即被动引爆）；左键点击已部署棋子起子回收
 -- 无耐久设定
 -- ════════════════════════════════════════════════════════
 
@@ -94,10 +94,6 @@ local function fn()
   inst:AddComponent("weapon")
   inst.components.weapon:SetDamage(40)
   inst.components.weapon:SetOnAttack(OnAttack)
-
-  -- 锤击能力：能对 HAMMER 可工作目标执行锤击，但效率 0 → 不破坏建筑
-  inst:AddComponent("tool")
-  inst.components.tool:SetAction(ACTIONS.HAMMER, 0)
 
   -- 无耐久（不挂 finiteuses）
 

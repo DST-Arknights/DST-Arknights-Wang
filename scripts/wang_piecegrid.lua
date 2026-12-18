@@ -1,8 +1,7 @@
 -- ════════════════════════════════════════════════════════
--- 望棋子网格缓存（主机 / 客机各自维护）
+-- 望棋子网格缓存（服务端权威）
 -- 对外 API 一律使用网格坐标 (gx, gz)；CellKey 仅是内部 table 索引实现。
--- 棋子先确定 Transform，再通过联网占格状态声明自己占格；主客机收到状态后登记同一枚实体。
--- 动作采集器只查本地 cells，不做空间扫描。
+-- 棋子先确定 Transform，再在服务端登记占格；落子/手投/连星/三技能统一只查此表。
 -- 棋子移除后的邻子加成残留独立记录，不属于占格。
 -- ════════════════════════════════════════════════════════
 
@@ -97,6 +96,50 @@ end
 
 function Grid:IsOccupied(gx, gz)
   return self:GetPiece(gx, gz) ~= nil
+end
+
+local DEFAULT_DEPLOY_SEARCH_RADIUS = 10
+
+local function CanDeployNormalCell(self, map, gx, gz, x, z)
+  if self:IsOccupied(gx, gz) then
+    return false
+  end
+  if not map:IsPassableAtPoint(x, 0, z) then
+    return false
+  end
+  return not map:IsGroundTargetBlocked(Vector3(x, 0, z))
+end
+
+-- 普通部署自动外扩：跳过已占格、IsGroundTargetBlocked 和不可通行地块，不绕开普通树木/矿石/建筑。
+function Grid:FindNearestDeployCell(map, startGx, startGz, startX, startZ, maxRadius)
+  if CanDeployNormalCell(self, map, startGx, startGz, startX, startZ) then
+    return startX, startZ, startGx, startGz
+  end
+
+  local radius = maxRadius or DEFAULT_DEPLOY_SEARCH_RADIUS
+  local bestDistSq = math.huge
+  local bestX, bestZ, bestGx, bestGz = nil, nil, nil, nil
+  for r = 1, radius do
+    if r * r >= bestDistSq then
+      break
+    end
+    for dx = -r, r do
+      for dz = -r, r do
+        if math.abs(dx) == r or math.abs(dz) == r then
+          local distSq = dx * dx + dz * dz
+          if distSq < bestDistSq then
+            local gx, gz = startGx + dx, startGz + dz
+            local sx, sz = self:CellCenter(gx, gz)
+            if CanDeployNormalCell(self, map, gx, gz, sx, sz) then
+              bestDistSq = distSq
+              bestX, bestZ, bestGx, bestGz = sx, sz, gx, gz
+            end
+          end
+        end
+      end
+    end
+  end
+  return bestX, bestZ, bestGx, bestGz
 end
 
 function Grid:GetPiecesInArea(gx, gz, span)

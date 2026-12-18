@@ -15,8 +15,8 @@ local Targeting = rawget(_G, "ArkTargeting")
 --              无实体碰撞（可走穿，间距由网格管）；进入连星态后停止陷阱检测
 -- 投掷落地：生成 chester_transform_fx + wanda_attack_pocketwatch_old_fx
 --           遮盖黑子出现，直接播放未激活动画(WeiJiHuo)
--- 网格约束：目标格已有棋子实体 → 不投掷；投掷起飞时目标格立即生成隐藏的最终棋子实体
--- 占格：棋子先确定位置，再通过 net_bool 声明占格；主客机各自维护同一份本地快捷网格
+-- 网格约束：目标格已有棋子时由服务端自动外扩至最近合法空格；不可通行直投时飞行落地直接被动引爆
+-- 占格：完全由服务端维护（scripts/wang_piecegrid.lua），不再向客户端同步网格缓存
 -- 引爆：主动(1技能) / 被动(被摧毁 / 部署态接近探测命中) 三种触发，参考火药爆炸 / 蜜蜂地雷
 -- 动画来源: animSource/piece/piece.scml
 --   idle     — 物品态（普通物品丢地上的表现）
@@ -309,56 +309,8 @@ end
 -- ────────────────────────────────────────────────────────
 -- 部署态：投掷落地 / 技能放置后转地面建筑
 -- 无实体碰撞（棋子出生即不参与实体碰撞，部署时无需再移除碰撞体）
--- 网格注册统一走这里：投掷/拈子剑/连星/读档恢复 → 自动重建占用表
+-- 网格注册统一在服务端进行：投掷/拈子剑/连星/读档恢复 → 自动重建占用表
 -- ────────────────────────────────────────────────────────
-local function ApplyCellOccupiedState(inst, overwrite)
-  if inst._wang_cell_occupied:value() then
-    local x, _, z = inst.Transform:GetWorldPosition()
-    local span = (inst._wang_is_large ~= nil and inst._wang_is_large:value()) and 2 or (inst._gridSpan or 1)
-    local gx, gz = Grid:CenterToSpanAnchor(x, z, span)
-    local registered = Grid:Register(inst, gx, gz, span, overwrite)
-    if not registered and not TheWorld.ismastersim then
-      -- 同格替换时旧实体的删除消息可能稍后到达，客户端等它释放后再登记。
-      if inst._cellOccupiedRetryTask == nil then
-        inst._cellOccupiedRetryTask = inst:DoTaskInTime(0, function()
-          inst._cellOccupiedRetryTask = nil
-          ApplyCellOccupiedState(inst)
-        end)
-      end
-      return false
-    end
-    if inst._cellOccupiedRetryTask ~= nil then
-      inst._cellOccupiedRetryTask:Cancel()
-      inst._cellOccupiedRetryTask = nil
-    end
-    return registered
-  end
-  if inst._cellOccupiedRetryTask ~= nil then
-    inst._cellOccupiedRetryTask:Cancel()
-    inst._cellOccupiedRetryTask = nil
-  end
-  Grid:Unregister(inst, false)
-  return true
-end
-
-local function OnCellOccupiedDirty(inst)
-  -- 服务端在修改 net_bool 时同步更新自己的缓存；远程客户端由 dirty 事件走同一登记逻辑。
-  if not TheWorld.ismastersim then
-    ApplyCellOccupiedState(inst)
-  end
-end
-
-local function OnIsLargeDirty(inst)
-  if not TheWorld.ismastersim then
-    ApplyCellOccupiedState(inst)
-  end
-end
-
-local function OnGridEntityRemove(inst)
-  -- 删除实体时客户端也要清本地缓存；邻子残留只有服务端伤害计算需要。
-  Grid:Unregister(inst, TheWorld.ismastersim and inst._isdeployed == true)
-end
-
 local function DeclareCellOccupied(inst, overwrite)
   local x, _, z = inst.Transform:GetWorldPosition()
   local span = inst._gridSpan or 1
@@ -370,10 +322,8 @@ local function DeclareCellOccupied(inst, overwrite)
       end
     end
   end
-  if not inst._wang_cell_occupied:value() then
-    inst._wang_cell_occupied:set(true)
-  end
-  return ApplyCellOccupiedState(inst, overwrite)
+  inst._cellOccupied = true
+  return Grid:Register(inst, gx, gz, span, overwrite)
 end
 
 -- 大棋子（三技能落子）只放大外观动画；占格仍为 2×2。
@@ -382,9 +332,6 @@ local LARGE_PIECE_SCALE = 1.5
 local function SetLargePiece(inst, isLarge)
   isLarge = isLarge == true
   inst._gridSpan = isLarge and 2 or 1
-  if inst._wang_is_large ~= nil and inst._wang_is_large:value() ~= isLarge then
-    inst._wang_is_large:set(isLarge)
-  end
   local scale = isLarge and LARGE_PIECE_SCALE or 1
   inst.Transform:SetScale(scale, scale, scale)
 end
@@ -458,6 +405,16 @@ end
 -- 飞行物在实际命中点造成伤害；目标格的隐藏最终棋子转部署态并显形。
 -- 若预部署实体异常失效，则飞行棋子落地为可拾取物品，不制造无实体占位。
 -- ────────────────────────────────────────────────────────
+local function CopyDeploySnapshot(source, target)
+  target._baseDamage = source._baseDamage
+  target._eliteBonusDamage = source._eliteBonusDamage
+  target._damageMultiplier = source._damageMultiplier
+  target._explodeRangeMultiplier = source._explodeRangeMultiplier
+  target._neighborMode = source._neighborMode
+  target._deployer = source._deployer
+  target.ark_targeting_owner_userid = source.ark_targeting_owner_userid
+end
+
 local function OnTossHit(inst, attacker)
   local x, y, z = inst.Transform:GetWorldPosition()
   Audio.PlaySfx(inst, "piece_projectile_hit", 0.55)
@@ -469,6 +426,18 @@ local function OnTossHit(inst, attacker)
         ent.components.combat:GetAttacked(attacker, TUNING.WANG.PIECE_THROW_DAMAGE)
       end
     end
+  end
+
+  if inst._wang_explode_on_hit then
+    local temp = SpawnPrefab("piece")
+    if temp ~= nil then
+      CopyDeploySnapshot(inst, temp)
+      temp.Transform:SetPosition(x, 0, z)
+      local gx, gz = Grid:WorldToCell(x, z)
+      temp:InstantPassiveExplode(gx, gz)
+    end
+    inst:Remove()
+    return
   end
 
   -- 目标格的隐藏棋子在起飞时已经声明占格；命中后只负责显形并转部署态。
@@ -507,21 +476,14 @@ local function OnUnequip(inst, owner)
 end
 
 -- ────────────────────────────────────────────────────────
--- 部署态被锤击 → 回收成普通黑子。
--- 锤击只作为一次性交互触发，不走生命/伤害结算；棋子本体移除后生成普通物品态黑子。
+-- 部署态被锤击或拈子剑起子 → 回收成普通黑子。
+-- 仅作为一次性交互触发，不走生命/伤害结算；棋子本体移除后生成普通物品态黑子。
 -- boss / 自然灾害等其它摧毁路径仍可通过外部调用 PassiveExplode 触发被动引爆。
 -- ────────────────────────────────────────────────────────
-local function PieceShouldRecoil(_, _, tool, numworks)
-  -- 拈子剑保留对普通建筑 0 HAMMER 效率；仅回收棋子时把本次工作量视为 1。
-  if tool ~= nil and tool.prefab == "nianzi_sword" and (numworks or 0) <= 0 then
-    return false, 1
-  end
-end
-
-local function OnHammered(inst, worker)
+local function ReclaimPiece(inst)
   if not inst._isdeployed then
     inst:Remove()
-    return
+    return false
   end
 
   local x, y, z = inst.Transform:GetWorldPosition()
@@ -534,42 +496,33 @@ local function OnHammered(inst, worker)
   if piece ~= nil then
     piece.Transform:SetPosition(x, y, z)
   end
+  return true
+end
+
+local function OnHammered(inst, worker)
+  ReclaimPiece(inst)
 end
 
 local function ReticuleTargetFn()
   return TheInput:GetWorldPosition()
 end
 
-local function CanTossInWorld(_, _, pos)
-  -- 兼容不同版本的原版动作采集器：旧版这里只传 doer，新版会把 point 一并传入。
-  pos = pos or (TheInput ~= nil and TheInput:GetWorldPosition() or nil)
-  if pos == nil then
-    return true
-  end
-  local gx, gz = Grid:WorldToCell(pos.x, pos.z)
-  return not Grid:IsOccupied(gx, gz)
-end
-
 -- 原版 Stackable:Put 会先走 CanStackWith，并支持 prefab 自定义 stackable_CanStackWithFn。
--- 已占格即表示处于隐藏预部署或正式部署态：两者都不能再被任何常规堆叠逻辑合并。
--- 普通物品态 _wang_cell_occupied=false，仍保持原有背包/地面堆叠行为。
+-- 部署态同步标签 wang_piece_deployed，服务端预部署态记录 _cellOccupied；两者都不能参与常规堆叠合并。
 local function CanStackPieceWith(inst, item)
-  return not inst._wang_cell_occupied:value() and not item._wang_cell_occupied:value()
-end
-
-local function CopyDeploySnapshot(source, target)
-  target._baseDamage = source._baseDamage
-  target._eliteBonusDamage = source._eliteBonusDamage
-  target._damageMultiplier = source._damageMultiplier
-  target._explodeRangeMultiplier = source._explodeRangeMultiplier
-  target._neighborMode = source._neighborMode
-  target._deployer = source._deployer
-  target.ark_targeting_owner_userid = source.ark_targeting_owner_userid
+  return not inst:HasTag("wang_piece_deployed")
+      and not item:HasTag("wang_piece_deployed")
+      and not inst._cellOccupied
+      and not item._cellOccupied
 end
 
 local function OnTossLaunch(inst, attacker, targetPos)
   inst.AnimState:PlayAnimation("XuanZuan", true)
   Audio.PlaySfx(inst, "piece_projectile_start", 0.5)
+
+  if inst._wang_explode_on_hit then
+    return
+  end
 
   -- 飞行物自身会移动，不能代表目标格占用；目标格提前生成隐藏的最终棋子实体。
   local sx, sz = Grid:SnapWorldPos(targetPos.x, targetPos.z)
@@ -598,6 +551,7 @@ local function OnRemove(inst)
   StopProximityTrap(inst)
   Skill3MapMarkers:Unregister(inst)
   PieceLimit:Unregister(inst)
+  Grid:Unregister(inst, inst._isdeployed == true)
 end
 
 local function OnSave(inst, data)
@@ -667,17 +621,7 @@ local function fn()
   inst:AddComponent("reticule")
   inst.components.reticule.targetfn = ReticuleTargetFn
 
-  -- 投掷落点网格门禁：动作采集器只查询本机 Grid.cells。
-  -- 服务端权威拦截在 modmain/wang_piecegrid.lua（包 ACTIONS.TOSS.fn）。
-  inst.CanTossInWorld = CanTossInWorld
-
-  -- 占格是棋子自身的联网状态。位置必须先确定，再把此位设为 true；客户端 dirty 后按当前 Transform 登记本地网格。
-  inst._wang_cell_occupied = net_bool(inst.GUID, "piece._wang_cell_occupied", "piece_cell_occupied_dirty")
-  inst._wang_is_large = net_bool(inst.GUID, "piece._wang_is_large", "piece_is_large_dirty")
   inst.stackable_CanStackWithFn = CanStackPieceWith
-  inst:ListenForEvent("piece_cell_occupied_dirty", OnCellOccupiedDirty)
-  inst:ListenForEvent("piece_is_large_dirty", OnIsLargeDirty)
-  inst:ListenForEvent("onremove", OnGridEntityRemove)
 
   -- 部署是一次性状态，用父棋子的 1 bit net_bool 通知各客户端创建本地脚底 FX。
   -- FX 自身完全不联网；专服只同步这个已有实体上的状态位。
@@ -690,12 +634,12 @@ local function fn()
 
   if not TheWorld.ismastersim then
     -- 初次收到实体时补一次当前网络状态，避免只依赖 dirty 边沿。
-    inst:DoTaskInTime(0, ApplyCellOccupiedState)
     inst:DoTaskInTime(0, OnGroundFxDirty)
     return inst
   end
 
   inst._isdeployed = false
+  inst._cellOccupied = false
   inst._islinked = false -- 连接态（连星）标志
   inst._gridSpan = 1
   inst._proxTask = nil   -- 仅普通部署态运行；连星/物品等其它状态均关闭
@@ -704,7 +648,7 @@ local function fn()
   -- 因此只注册原版动作采集，让客户端仍能生成 TOSS，真正 Launch 由 wang_piecegrid.lua 处理。
   inst:RegisterComponentActions("complexprojectile")
 
-  -- 服务端移除时清理玩法状态；网格释放由上方主客机共用的 onremove 监听统一处理。
+  -- 服务端移除时清理玩法状态与网格占用。
   inst:ListenForEvent("onremove", OnRemove)
 
   inst:AddComponent("inspectable")
@@ -733,7 +677,6 @@ local function fn()
   inst.components.workable:SetWorkAction(ACTIONS.HAMMER)
   inst.components.workable:SetWorkLeft(1)
   inst.components.workable:SetOnFinishCallback(OnHammered)
-  inst.components.workable:SetShouldRecoilFn(PieceShouldRecoil)
   inst.components.workable:SetWorkable(false)
 
   -- 连接态（连星）：复用原版 electricconnector，连接/断开/读档重连全内置
@@ -823,6 +766,7 @@ local function fn()
   inst.SetLargePiece = SetLargePiece
   inst.ReserveDeployCell = ReserveDeployCell
   inst.DeployPiece = SetDeployedState
+  inst.ReclaimPiece = ReclaimPiece
 
   return inst
 end

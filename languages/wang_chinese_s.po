@@ -245,6 +245,11 @@ msgctxt "STRINGS.ACTIONS.WANG_LUOZI"
 msgid "Luozi"
 msgstr "落子"
 
+#. STRINGS.ACTIONS.WANG_QIZI
+msgctxt "STRINGS.ACTIONS.WANG_QIZI"
+msgid "Lift"
+msgstr "起子"
+
 #. STRINGS.RECIPE_DESC.NIANZI_SWORD
 msgctxt "STRINGS.RECIPE_DESC.NIANZI_SWORD"
 msgid "He is simply used to placing a stone before things happen."

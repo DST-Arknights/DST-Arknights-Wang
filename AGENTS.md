@@ -13,3 +13,4 @@
 - 直接编辑手排 Steam BBCode `docs/workshop_description_zh-steam.txt` 与 `docs/workshop_description_en-steam.txt`；不再维护 Markdown 文案或通过转换覆盖 TXT。
 - 运行时资源位于 `images/`、`anim/`、`sound/`，大肖像位于 `bigportraits/`（音频工程仍对应 `soundSource/`）；新动画与纹理直接编辑原生格式并输出 `anim/*.zip` / `images/`，临时工作放 `temp/`（不再维护额外的 `animSource/`、`imageSource/` 与 `SCML`）。
 - 发布入口为 `tools/publish.ps1`（委托源枢统一发布流程，提交列表含 `modinfo.lua`、`CHANGELOG.md` 与两份 `*-steam.txt`）；Agent 执行发布时在 `temp/` 编写 UTF-8 双语摘要，通过 `-Bump <patch|minor|major> -ChangelogFile <路径>` 执行（先 `-DryRun`）。
+- 排查望三技能（天下劫）与其他模组的地图选点冲突时，先查阅 `docs/skill3_mod_compat_archive.md`，优先跳过已排查通过的模组，排查结束后同步更新该档案。

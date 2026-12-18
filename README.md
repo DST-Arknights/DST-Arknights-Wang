@@ -4,6 +4,8 @@
 
 > 以黑子为棋，以性命为盘。望不依靠强壮的身体解决问题，而是先落下一子，慢慢建立自己的棋局。
 
+面向 Wiki 维护者与自动文档工具的官方编排说明，见 [WIKI_GUIDE.md](WIKI_GUIDE.md)。
+
 ## 依赖
 
 - [源枢（Arknights: Nexus）](https://steamcommunity.com/sharedfiles/filedetails/?id=3677284770) — 必需前置，提供精英化 / 技能 / 材料 / Buff 等共享框架。

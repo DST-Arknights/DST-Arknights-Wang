@@ -3,158 +3,221 @@ QiNeko updates this wiki automatically. It may take 2–3 days to catch up after
 
 [hr][/hr]
 
-Quiet and taciturn, Wang prefers to observe, assess, and only then place a stone.
+[h1]望 Wang[/h1]
+One of one hundred and eighty-one black stones.
+Formerly a military advisor of Yan, now an unemployed chess player.
+Elder brother to Nian, Dusk and Ling; younger brother to Chongyue.
+Referred by Mr. Chongyue, he came to Rhodes Island to recuperate and occasionally advises on operations.
+[spoiler]After the Doctor unexpectedly fell into the Constant, he set out to investigate.[/spoiler]
+[hr][/hr]
 
-He plays with Black Stones and wagers his life on the board. As he grows, his body becomes more fragile while the board he can command grows larger. [b]Mastering recipes, gathering Black Stones, preparing the battlefield, and turning the tide with his skills[/b] is his core playstyle.
-
-[h2]Requirements and Settings[/h2]
-
-Requires the [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3677284770]Arknights: Nexus[/url] prerequisite mod.
-
-The mod supports Simplified Chinese and English text. Voice-over can be set to Mandarin Chinese, Japanese, or Hunanese in the mod settings.
-
-[h2]Base Stats and Traits[/h2]
-
+[h2]◈ Basic Stats[/h2]
 [list]
-[*][b]Health: 181 → 1[/b]; his maximum health decreases as he levels up.
-[*][b]Sanity: 361.[/b]
-[*][b]Hunger: 150.[/b]
-[*]Movement speed, weapon damage, and work efficiency are all [b]80%[/b] of a standard character's.
-[*]Hunger drains more slowly, but food restores only [b]50%[/b] of the usual hunger.
-[*]Immune to knockback and the Monkey Curse; can read books.
-[*]Can carry heavy objects on foot for up to [b]60 seconds[/b] at a time, recovering stamina after putting them down. Exhaustion forces him to drop the load and rest for at least [b]10 seconds[/b]; stamina refills from empty in [b]1 minute[/b]. Riding a beefalo removes this limit and lets stamina recover.
+[*]Health [b]181 → 1[/b]
+[*]Sanity [b]361[/b]
+[*]Hunger [b]150[/b]
 [/list]
 
-[h2]Progression and Learning[/h2]
 
-[h3]Levels and Elite Promotions[/h3]
-
-Wang gains experience by [b]mastering new recipes and using skills[/b], rather than by killing creatures.
-
+Frail of body, [spoiler]yet in possession of an oversized tail[/spoiler]
 [list]
-[*]Elite 0: level cap of 50.
-[*]Elite I: level cap of 80.
-[*]Elite II: level cap of 90.
+[*]Movement speed, weapon damage and work efficiency are all [b]low[/b].
+[*]Hunger drains slower, but food restores [b]less[/b] hunger.
 [/list]
 
-Once he reaches the current level cap, Wang can spend materials at the Training Room to promote. Elite promotions unlock new skills and talents.
-
-[h3]Recipe Mastery[/h3]
-
-When he crafts an item with a recipe he can learn, Wang has a chance to master it.
-
 [list]
-[*][b]Mastering:[/b] Each recipe he has yet to master continuously drains sanity.
-[*][b]Mastered:[/b] Each mastered recipe continuously restores sanity.
+[*]He can carry heavy objects on foot only briefly ([b]up to 60s[/b]), resting when exhausted; riding a beefalo removes this limit.
 [/list]
 
-The crafting menu uses different backgrounds to show these two states.
+[quote=Ji]When Wang loses at chess he smashes cups and bowls, but being frail he cannot smash them hard.[/quote]
 
-Whenever Wang levels up, he automatically tries to master a new recipe, prioritizing recipes he is already working on. Elite promotions increase his chance to master a recipe while crafting.
+[hr][/hr]
 
-Wearing a [b]Construction Amulet[/b] adds 50 percentage points to his recipe mastery chance and biases level-up learning toward higher-difficulty recipes.
-
-[h3]Reading Books[/h3]
-
-The first time Wang reads a given book, it costs more sanity. The cost gradually decreases with repeated readings.
-
-[h2]Cloud Beast and Nianzi Sword[/h2]
-
-[h3]Cloud Beast[/h3]
-
-Wang starts with the [b]Cloud Beast[/b], a beast-shaped chess box that follows him.
+[h2]◈ Growth: Levels and Elite Promotion[/h2]
+[b]Mastering new recipes[/b] and [b]using skills[/b] grant experience.
 
 [list]
-[*]Has [b]4 storage slots[/b]; items inside can stack beyond normal stack-size limits.
-[*]Can be equipped on the head, providing [b]120 insulation and 80% wetness resistance[/b].
-[*]Restores a small amount of sanity while following Wang.
+[*]Elite 0: level cap 50.
+[*]Elite 1: level cap 80. Requires 30K LMD · 5 Papyrus · 12 Moon Rock · 3 Electronic Component.
+[*]Elite 2: level cap 90. Requires 180K LMD · 8 Papyrus · 4 Leafy Meat Loaf · 6 Slurper Pelt.
+[*]Once capped, spend the materials at the [b]Training Room[/b] to promote.
 [/list]
 
-[h3]Nianzi Sword[/h3]
 
-Recipe: [b]10 Gold Nuggets, 10 Living Logs, and 10 Nightmare Fuel[/b].
+Wang's maximum health [b]decreases[/b] as he levels up.
+[hr][/hr]
 
-The Nianzi Sword has no durability and deals area damage with melee attacks. While equipped, [b]right-click takes priority[/b] to place a Black Stone at the target or the nearest open cell (clicking directly on impassable terrain triggers an immediate passive explosion); [b]left-click a deployed stone[/b] to lift and reclaim it from range.
+[h2]◈ Mechanic 1: Deductive Learning[/h2]
+Crafting a learnable item may let Wang [b]master[/b] it.
+Every recipe he tries but [b]fails[/b] to master becomes a knot in his mind, draining his sanity;
+[b]Mastered[/b] recipes restore his sanity;
+The crafting menu marks the two states by background colour.
+[list]
+[*]Each level-up masters one new recipe, prioritizing the ones he is stuck on.
+[*]Elite promotion raises his mastery chance while crafting.
+[*]The Construction Amulet adds an extra 50% mastery chance;
+[*]and lets Wang comprehend harder recipes.
+[*]Reading a book costs more sanity the first time, falling with repeated reading.
+[/list]
 
-You can also equip a [b]Black Stone[/b] in your hand and right-click to throw it. It deals a small amount of area damage on landing and deploys there, automatically shifting to the nearest open cell if occupied, or triggering a passive explosion if thrown directly onto impassable terrain.
 
-[h2]Black Stones and Board Setup[/h2]
+[table]
+[tr]
+[th]Mutual Learning[/th]
+[th]After Elite 2, when Wang is stuck on no recipe, right-click a nearby player to exchange recipes.[/th]
+[/tr]
+[tr]
+[td][b]Teach[/b][/td]
+[td]When Wang knows a recipe the other player has not mastered, he teaches it to them.[/td]
+[/tr]
+[tr]
+[td][b]Ask[/b][/td]
+[td]When the other player has mastered everything Wang knows and more, Wang learns from them.[/td]
+[/tr]
+[tr]
+[td]Notes[/td]
+[td]Both sit down a while and spend sanity. Afterwards the student randomly masters one learnable recipe the teacher has and they do not.
 
-Black Stones snap to grid centers, with [b]one stone per tile[/b].
+Wang is eager for knowledge: as the initiator he will not stand up before he has fully grasped it.[/td]
+[/tr]
+[/table]
 
-The number of stones Wang can deploy increases as he grows. If he places more after reaching the limit, his oldest deployed stone disappears. Deployed stones can be reclaimed by [b]left-clicking with the Nianzi Sword (Lift) or with a hammer[/b].
 
-A regular Black Stone becomes a trap when deployed. It detonates when a hostile creature or animal approaches. Players do not trigger proximity detonation, but can still be caught in the blast.
+[quote=Ling]Wang is in fact very bad at chess.
+In his first sixty years of learning he lost several thousand games,
+and by his third sixty years he still loses about a hundred.[/quote]
 
-Black Stone damage increases with the deployer's level. Orthogonally adjacent stones also boost one another's damage. This bonus lingers briefly after a neighboring stone disappears, helping with chain detonations.
+[quote]Every game Wang loses, he confines himself for sixty years[/quote]
+
+[hr][/hr]
+
+[table]
+[tr]
+[th][h2] [b]Cloud Beast[/b][/h2][/th]
+[th]Carried from birth, the "Cloud Beast" is a beast-shaped chess box that follows the player.[/th]
+[/tr]
+[tr]
+[td][img]https://images.steamusercontent.com/ugc/16455253448308300784/699D49BC21C9515F5AF24B3752077B87DE4B7CCA/?imw=5000&imh=5000&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=false[/img][/td]
+[td][list]
+[*]Has [b]4 storage slots[/b], and items inside ignore the normal stacking limit.
+[*]Can be equipped on the head, giving [b]120 insulation and 80% rain protection[/b].
+[*]Gives a small sanity recovery while following.
+[/list][/td]
+[/tr]
+[/table]
+
+[table]
+[tr]
+[th][h2][b]Nianzi Sword[/b][/h2][/th]
+[th]Crafting materials: 10* Gold Nugget, 10* Living Log, 10* Nightmare Fuel.[/th]
+[/tr]
+[tr]
+[td]Effect[/td]
+[td][list]
+[*]Melee attacks deal area damage.
+[*]Equipped, [b]right-click takes priority[/b] to spend a carried black stone and place it at the target or the nearest open cell (clicking directly on impassable terrain triggers an immediate passive explosion).
+[*][b]Left-click a deployed black stone[/b] to lift and reclaim it from range.
+[/list]
+
+[h2][/h2][/td]
+[/tr]
+[/table]
+
+[table]
+[tr]
+[th][h2][b]Black Stone[/b][/h2][/th]
+[th]Obtained automatically from a talent[/th]
+[/tr]
+[tr]
+[td]Effect[/td]
+[td][list]
+[*]Snaps to grid centers, one stone per cell.
+[*]Can be equipped in hand and thrown with right-click: minor area damage on landing, shifting to the nearest open cell if occupied, or exploding passively if thrown directly onto impassable terrain.
+[*]The deployment limit rises as Wang grows; placing past it removes the oldest stone. Deployed stones are reclaimed by [b]left-clicking with the Nianzi Sword (Lift)[/b] or with a hammer.
+[*]They explode when monsters or animals come near. Players do not trigger the fuse, but the blast can still hurt them.
+[*]Damage rises with the deployer's level; adjacent stones boost each other. After a neighbour disappears the bonus lingers briefly.
+[/list][/td]
+[/tr]
+[/table]
+
+
+[hr][/hr]
 
 [h2]Talents[/h2]
+[table]
+[tr]
+[th][/th]
+[th][h2]Effect[/h2][/th]
+[th][h2]Unlock[/h2][/th]
+[/tr]
+[tr]
+[td][h2]Cast Stone[/h2][/td]
+[td]Periodically generates black stones, faster when promoted.
 
-[h3]Cast Stone[/h3]
+Generated stones go into the Cloud Beast first.[/td]
+[td]From the start[/td]
+[/tr]
+[tr]
+[td][h2]Answer Calamity[/h2][/td]
+[td]His deployed stones give damage reduction; the more on the field, the less he takes.
 
-Periodically generates Black Stones, with generation speed increasing at higher Elite levels.
+After Elite 2, lethal damage consumes stones to block it and grants brief protection. Deployed stones are consumed first; with none on the field, carried stones are.[/td]
+[td]Elite 1[/td]
+[/tr]
+[/table]
 
-Generated stones are added to the Cloud Beast first.
+[h2]
 
-[h3]Answer Calamity[/h3]
+ Skills[/h2]
+[table]
+[tr]
+[th][/th]
+[th]Effect[/th]
+[th]Unlock[/th]
+[th][/th]
+[/tr]
+[tr]
+[td][h2]Seize Advantage[/h2][/td]
+[td][list]
+[*]Pick an area and directly detonate the deployed stones inside it.
+[*]Elite promotion raises the blast power and charges.
+[*]An active detonation also chops, mines, digs and hammers.
+[/list][/td]
+[td][h2]From the start[/h2][/td]
+[td][img]https://images.steamusercontent.com/ugc/15611567393288131207/9E2B19313D3B77876E299CF977556DAB13799915/?imw=5000&imh=5000&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=false[/img][/td]
+[/tr]
+[tr]
+[td][h2]Linked Stars[/h2][/td]
+[td][list]
+[*]Pick a square area; stones are placed [b]on the four corners and linked head to tail into a ring[/b].
+[*]Stones already near a corner are reused first, so only the missing ones are spent; the rest drop one by one, then the fence forms.
+[*]Linked stones lose the fuse, and creatures touching the line take [b]damage and a brief stun[/b].
+[/list][/td]
+[td][h2]Elite 1[/h2][/td]
+[td][img]https://images.steamusercontent.com/ugc/11160165710717931494/AC9DB75779BA3FA0494C02C877FE5066A89A4434/?imw=5000&imh=5000&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=false[/img][/td]
+[/tr]
+[tr]
+[td][h2]World Endgame[/h2][/td]
+[td][list]
+[*]Requires the Nianzi Sword equipped and no mount.
+[*]Pick a target from the [b]board areas on the map[/b]; Wang surveys the whole board and can still place stones.
+[*]Activation refills black stones and extra-drop ammunition.
+[*]Each placement still spends one carried stone, and adds stones to the free adjacent cells, limited by cells and ammunition.
+[*]Stones placed then are [b]1.5x in size and occupy 2x2 cells[/b] (with wider follow-up spacing), drop immediately without windup, deal stronger damage over a larger radius, and the adjacency bonus covers more ground. Existing stones in the area explode passively while the new large stone remains; blocked or impassable tiles trigger an immediate passive explosion.
+[*][b]Activate again to end it[/b], returning Wang to where he started. Running out of ammunition or stones, or unequipping the sword, also ends it; spare ammunition returns as regular stones.
 
-[b]Unlocked at Elite I.[/b] Each of Wang's deployed Black Stones grants damage reduction; the more stones he has on the board, the less damage he takes.
+[i]The map board areas are formed by deployed black stones[/i]
+[/list][/td]
+[td][h2]Elite 2[/h2][/td]
+[td][img]https://images.steamusercontent.com/ugc/15750217655189297863/6D5CE34C36700F28D3C05F53ACAE3BE62944E074/?imw=5000&imh=5000&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=false[/img][/td]
+[/tr]
+[/table]
 
-At Elite II, a Black Stone can block a fatal hit and grant brief protection. Deployed stones are consumed first; if there are none on the board, carried stones are consumed instead.
+[h2]
+[i]All skills recharge automatically and are cast manually[/i][/h2]
+[hr][/hr]
 
-[h2]Skills[/h2]
-
-All skills [b]recharge automatically and are activated manually[/b].
-
-[h3]Seize Advantage[/h3]
-
-[b]Unlocked from the start.[/b]
-
-Choose an area to [b]instantly detonate the Black Stones already deployed within it[/b].
-
-Elite promotions increase detonation damage and the number of charges that can be stored.
-
-The detonation also applies [b]chopping, mining, digging, and hammering effects[/b] within the area.
-
-[h3]Linked Stars[/h3]
-
-[b]Unlocked at Elite I.[/b]
-
-Choose a grid area. The skill [b]places stones at its four corners and links them into a closed ring[/b].
-
-Existing stones near the corners are reused when possible, so Wang only spends carried stones to fill the gaps. Any new stones drop into place in sequence before forming an electric fence.
-
-Linked stones no longer detonate when creatures approach. Creatures that touch the links take [b]electric damage and brief crowd control[/b]. Players are hurt if they touch the links, too.
-
-[h3]World Endgame[/h3]
-
-[b]Unlocked at Elite II.[/b] Requires the Nianzi Sword to be equipped; cannot be used while riding.
-
-Choose a target from the [b]board markers on the map[/b]. Wang surveys the whole board and can still place stones with the Nianzi Sword.
-
+[h2]◈ Feedback[/h2]
 [list]
-[*]Activation supplies Black Stones and extra placement ammunition.
-[*]Each right-click still spends one carried Black Stone and also adds stones to vacant adjacent tiles. The number added is limited by open tiles and ammunition.
-[*]Stones placed with the Nianzi Sword and the extra stones deal more damage, have a larger blast radius, and extend the neighboring-stone bonus over a wider area.
+[*]Issues: https://github.com/DST-Arknights/DST-Arknights-Wang/issues 
 [/list]
-
-[b]Activate the skill again to end it early.[/b] Wang returns to where he started. The skill also ends when its extra ammunition or his carried Black Stones run out, or when he unequips the Nianzi Sword. Any remaining ammunition is returned as regular Black Stones.
-
-Board markers on the map are formed by deployed Black Stones.
-
-[h2]Sharing Recipes with Teammates[/h2]
-
-At Elite II, as long as Wang has [b]no recipes currently being mastered[/b], he can right-click a nearby player to exchange recipes.
-
-[list]
-[*][b]Teach:[/b] If Wang knows a recipe the other player has not mastered, he teaches it to them.
-[*][b]Ask:[/b] If the other player knows every recipe Wang has mastered and has additional recipes Wang has not, Wang learns from them.
-[/list]
-
-Both players sit down to talk for a while and spend some sanity. When the exchange is complete, the student randomly masters a learnable recipe that the teacher knows and the student does not.
-
-Wang cannot leave voluntarily as the initiator, but the other player can interrupt the exchange.
-
-[quote]
-He is simply used to placing a stone before things happen.
-[/quote]

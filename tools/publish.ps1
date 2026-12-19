@@ -1,4 +1,4 @@
-# 项目发布入口；公共流程和配置契约由 DST-Arknights-Nexus 统一实现。
+﻿# 项目发布入口；公共流程和配置契约由 DST-Arknights-Nexus 统一实现。
 #
 # 用法:
 #   pwsh ./tools/publish.ps1 -Bump patch
@@ -18,6 +18,7 @@ $projectConfig = @{
     WorkshopDeps = @{
         'DST-Arknights-Nexus' = 'workshop-3677284770'
     }
+    WorkshopId = '3809778115'
 }
 
 $sharedEntry = Join-Path $PSScriptRoot '..\..\DST-Arknights-Nexus\tools\publish.ps1'

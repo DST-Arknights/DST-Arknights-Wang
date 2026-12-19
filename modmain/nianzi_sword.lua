@@ -4,7 +4,7 @@
 --   1. 手持剑右键任意位置（除已打开容器）→ 优先生成 WANG_LUOZI
 --      → 服务端权威结算：不可通行地块直接被动引爆；可通行地块在目标格或附近 10 格内找最近空格部署
 --   2. 手持剑左键已部署棋子 → 生成 WANG_QIZI（起子），复用落子远程挥剑动作，冒烟并掉落普通黑子
--- 动作状态：普通剑走 wang_luozi（Frame 7 执行 / Frame 15 回 idle）；三技能走 wang_luozi_skill3（第 0 帧瞬发 / Frame 4 回 idle）
+-- 动作状态：普通剑走 wang_luozi（Frame 7 执行 / Frame 11 解锁或连发）；三技能走 wang_luozi_skill3（第 0 帧瞬发 / Frame 4 解锁、Frame 6 连发）
 -- ════════════════════════════════════════════════════════
 local Grid = require "wang_piecegrid"
 local PieceResource = require "wang_piece_resource"
@@ -102,6 +102,8 @@ AddAction("WANG_LUOZI", STRINGS.ACTIONS.WANG_LUOZI, function(act)
 end)
 ACTIONS.WANG_LUOZI.distance = 20 -- 施法 / 走近距离
 ACTIONS.WANG_LUOZI.rmb = true
+-- 禁用原版仅服务端执行的 RepeatHeldAction（延迟补偿下客机在两次动作间会抢跑再闪回），改由服务端状态内保持 busy 无缝连发。
+ACTIONS.WANG_LUOZI.invalid_hold_action = true
 ACTIONS.WANG_LUOZI.extra_arrive_dist = function(doer)
   return IsSkill3Active(doer) and WANG_SKILL3_EXTRA_DIST or 0
 end
@@ -193,64 +195,166 @@ local function FaceActionTarget(inst, action)
   end
 end
 
--- 落子 sg（wilson / wilson_client 共享）：
--- 播剑普通攻击挥一下（atk_pre → atk），第 0 帧立即执行落子/起子，与挥剑同步
--- 结束用 FrameEvent（不用 animover，避免 atk_pre 播完即退）
-local wangLuoziState = State {
-  name = "wang_luozi",
-  tags = { "doing", "busy" },
-  server_states = { "wang_luozi" },
-  onenter = function(inst, data)
-    local action = inst:GetBufferedAction()
-    inst.components.locomotor:Stop()
-    inst.AnimState:PlayAnimation("atk_pre")
-    inst.AnimState:PushAnimation("atk", false)
-    FaceActionTarget(inst, action)
-    if action ~= nil then
-      if TheWorld.ismastersim then
-        inst:PerformBufferedAction()
-      else
-        inst:PerformPreviewBufferedAction()
-      end
-    end
-  end,
-  timeline = {
-    FrameEvent(15, function(inst) inst.sg:GoToState("idle") end),
-  },
-}
+local function CanRepeatWangLuozi(inst, action)
+  if inst.sg.statemem.lastActionFailed
+      or action == nil
+      or action.action ~= ACTIONS.WANG_LUOZI
+      or inst:HasTag("playerghost")
+      or (inst.components.health ~= nil and inst.components.health:IsDead()) then
+    return false
+  end
+  local pc = inst.components.playercontroller
+  if pc == nil or not pc:IsEnabled() or not pc:IsControlPressed(CONTROL_SECONDARY) then
+    return false
+  end
+  local inventory = inst.components.inventory
+  local equipitem = inventory ~= nil and inventory:GetEquippedItem(EQUIPSLOTS.HANDS) or nil
+  if equipitem == nil or not equipitem:IsValid() or equipitem.prefab ~= "nianzi_sword" then
+    return false
+  end
+  return PieceResource.HasAny(inst) and action:GetActionPoint() ~= nil
+end
 
--- 三技能落子 sg：第 0 帧立即落子，并缩短连点后摇。
-local wangLuoziSkill3State = State {
-  name = "wang_luozi_skill3",
-  tags = { "doing", "busy" },
-  server_states = { "wang_luozi_skill3" },
-  onenter = function(inst, data)
-    local action = inst:GetBufferedAction()
-    inst.components.locomotor:Stop()
-    inst.AnimState:PlayAnimation("atk_pre")
-    inst.AnimState:PushAnimation("atk", false)
-    FaceActionTarget(inst, action)
-    if action ~= nil then
-      if TheWorld.ismastersim then
-        inst:PerformBufferedAction()
-      else
+local function BuildRepeatWangLuoziAction(inst, action)
+  local pos = action:GetActionPoint()
+  if pos == nil then
+    return nil
+  end
+  local nextAction = BufferedAction(inst, nil, ACTIONS.WANG_LUOZI, action.invobject, pos)
+  if action.pos ~= nil and action.pos.walkable_platform ~= nil and action.pos.local_pt ~= nil then
+    nextAction.pos.walkable_platform = action.pos.walkable_platform
+    nextAction.pos.local_pt = Vector3(action.pos.local_pt.x, action.pos.local_pt.y, action.pos.local_pt.z)
+  end
+  return nextAction
+end
+
+local function UnlockWangLuoziState(inst)
+  inst.sg:RemoveStateTag("doing")
+  inst.sg:RemoveStateTag("busy")
+  inst.sg:AddStateTag("idle")
+end
+
+local function TryRepeatOrUnlockWangLuozi(inst)
+  local action = inst.sg.statemem.action
+  if CanRepeatWangLuozi(inst, action) then
+    local nextAction = BuildRepeatWangLuoziAction(inst, action)
+    if nextAction ~= nil then
+      inst.bufferedaction = nextAction
+      inst.sg:GoToState(IsSkill3Active(inst) and "wang_luozi_skill3" or "wang_luozi")
+      return true
+    end
+  end
+  UnlockWangLuoziState(inst)
+  return false
+end
+
+local function MakeWangLuoziServerState(name, actionFrame, unlockFrame, repeatFrame)
+  local timeline = {}
+  if actionFrame > 0 then
+    table.insert(timeline, FrameEvent(actionFrame, function(inst)
+      inst.sg.statemem.lastActionFailed = inst:PerformBufferedAction() ~= true
+    end))
+  end
+  if repeatFrame ~= nil and repeatFrame > unlockFrame then
+    -- 短后摇动作（如三技能）未按住右键时于 unlockFrame 立即解锁；按住时保留 busy 至 repeatFrame，避免客机抢跑闪回。
+    table.insert(timeline, FrameEvent(unlockFrame, function(inst)
+      if not CanRepeatWangLuozi(inst, inst.sg.statemem.action) then
+        UnlockWangLuoziState(inst)
+      end
+    end))
+    table.insert(timeline, FrameEvent(repeatFrame, function(inst)
+      if inst.sg:HasStateTag("busy") then
+        TryRepeatOrUnlockWangLuozi(inst)
+      end
+    end))
+  else
+    -- 提前解除锁定标签并标记 idle：不动时挥完收招，移动或连点可立刻取消后摇；按住右键则直接重入并保持 busy。
+    table.insert(timeline, FrameEvent(unlockFrame, function(inst)
+      TryRepeatOrUnlockWangLuozi(inst)
+    end))
+  end
+
+  return State {
+    name = name,
+    tags = { "doing", "busy" },
+    onenter = function(inst)
+      local action = inst:GetBufferedAction()
+      inst.sg.statemem.action = action
+      inst.sg.statemem.lastActionFailed = nil
+      inst.components.locomotor:Stop()
+      inst.AnimState:PlayAnimation("atk_pre")
+      inst.AnimState:PushAnimation("atk", false)
+      FaceActionTarget(inst, action)
+      if action ~= nil and actionFrame <= 0 then
+        inst.sg.statemem.lastActionFailed = inst:PerformBufferedAction() ~= true
+      end
+    end,
+    timeline = timeline,
+    events = {
+      EventHandler("unequip", function(inst)
+        inst.sg:GoToState("idle")
+      end),
+      EventHandler("animqueueover", function(inst)
+        if inst.AnimState:AnimDone() then
+          inst.sg:GoToState("idle")
+        end
+      end),
+    },
+  }
+end
+
+-- 客户端预测状态：参考 SGwilson_client.lua 的 doshortaction/doequippedaction。
+-- 等待服务端状态匹配（且 busy 标签已同步，或超时兜底）后再 FlattenMovementPrediction 交接，避免延迟补偿下抢跑再闪回。
+local function MakeWangLuoziClientState(name)
+  return State {
+    name = name,
+    tags = { "doing", "busy" },
+    server_states = { name },
+    onenter = function(inst)
+      local action = inst:GetBufferedAction()
+      inst.components.locomotor:Stop()
+      inst.AnimState:PlayAnimation("atk_pre")
+      inst.AnimState:PushAnimation("atk", false)
+      FaceActionTarget(inst, action)
+      if action ~= nil and action.preview_cb ~= nil then
         inst:PerformPreviewBufferedAction()
       end
-    end
-  end,
-  timeline = {
-    FrameEvent(4, function(inst) inst.sg:GoToState("idle") end),
-  },
-}
+      inst.sg:SetTimeout(2)
+    end,
+    onupdate = function(inst)
+      if inst.sg:ServerStateMatches() then
+        if inst:HasTag("busy") or inst.sg.timeinstate >= 0.2 then
+          if inst.entity:FlattenMovementPrediction() then
+            inst.sg:GoToState("idle", "noanim")
+          end
+        end
+      elseif inst.bufferedaction == nil then
+        inst.sg:GoToState("idle", true)
+      end
+    end,
+    ontimeout = function(inst)
+      inst:ClearBufferedAction()
+      inst.sg:GoToState("idle", true)
+    end,
+  }
+end
+
+-- 落子/起子 sg：
+-- 普通（wilson）：第 7 帧执行（避免边走边落子），第 11 帧解锁后摇或保持 busy 无缝连发；
+-- 三技能（wilson）：第 0 帧瞬发，第 4 帧解锁后摇、按住右键则保持 busy 至第 6 帧（0.2s）连发；未打断时均由 animqueueover 自然收尾。
+local wangLuoziServerState = MakeWangLuoziServerState("wang_luozi", 7, 11)
+local wangLuoziClientState = MakeWangLuoziClientState("wang_luozi")
+local wangLuoziSkill3ServerState = MakeWangLuoziServerState("wang_luozi_skill3", 0, 4, 6)
+local wangLuoziSkill3ClientState = MakeWangLuoziClientState("wang_luozi_skill3")
 
 local function WangLuoziActionHandler(inst)
   return IsSkill3Active(inst) and "wang_luozi_skill3" or "wang_luozi"
 end
 
-AddStategraphState("wilson", wangLuoziState)
-AddStategraphState("wilson_client", wangLuoziState)
-AddStategraphState("wilson", wangLuoziSkill3State)
-AddStategraphState("wilson_client", wangLuoziSkill3State)
+AddStategraphState("wilson", wangLuoziServerState)
+AddStategraphState("wilson_client", wangLuoziClientState)
+AddStategraphState("wilson", wangLuoziSkill3ServerState)
+AddStategraphState("wilson_client", wangLuoziSkill3ClientState)
 AddStategraphActionHandler("wilson", ActionHandler(ACTIONS.WANG_LUOZI, WangLuoziActionHandler))
 AddStategraphActionHandler("wilson_client", ActionHandler(ACTIONS.WANG_LUOZI, WangLuoziActionHandler))
 AddStategraphActionHandler("wilson", ActionHandler(ACTIONS.WANG_QIZI, WangLuoziActionHandler))

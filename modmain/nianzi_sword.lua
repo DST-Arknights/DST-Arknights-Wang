@@ -121,8 +121,8 @@ end
 
 -- 手持拈子剑时：
 --   三技能期间：右键强制优先响应落子（悬停实体/已有棋子/海洋/虚空均生效）。
---   普通模式：让位给所有非 LOOKAT 的真实右键交互（容器/骑牛/门/配方交流/NPC 等），
---             仅在无动作或仅有 LOOKAT 时兜底返回落子；具体部署或引爆由服务端结算。
+--   普通模式：让位给所有非 LOOKAT / WALKTO 且不同于左键首动作的真实右键交互（传授/请教、骑牛、开关门/机器、已打开容器等）；
+--             空地/海面/虚空/仅有 LOOKAT / WALKTO 或与左键重复的动作（如打开箱子、拾取掉落物）则兜底返回落子，实现左键原操作 + 右键落子同时显示。
 AddComponentPostInit("playeractionpicker", function(self)
   ArkHookFunction(self, "GetRightClickActions", function(next, picker, position, target, spellbook)
     local inst = picker.inst
@@ -142,8 +142,15 @@ AddComponentPostInit("playeractionpicker", function(self)
             return picker:SortActionList({ ACTIONS.WANG_LUOZI }, position, equipitem)
           end
           local actions = next(picker, position, target, spellbook)
-          if actions ~= nil and (#actions > 1 or (#actions == 1 and actions[1].action ~= ACTIONS.LOOKAT)) then
-            return actions
+          local lmbAction = actions ~= nil and #actions > 0 and picker:GetLeftClickActions(position, target)[1] or nil
+          if actions ~= nil then
+            for _, act in ipairs(actions) do
+              if act.action ~= ACTIONS.LOOKAT
+                  and act.action ~= ACTIONS.WALKTO
+                  and (lmbAction == nil or act.action ~= lmbAction.action) then
+                return actions
+              end
+            end
           end
           return picker:SortActionList({ ACTIONS.WANG_LUOZI }, position, equipitem)
         end

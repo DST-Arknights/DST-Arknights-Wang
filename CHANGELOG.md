@@ -1,4 +1,14 @@
 # 版本更新记录
+## v1.1.13 (2026-12-19)
+
+- 优化普通模式下手持拈子剑的右键判定：排除走向（WALKTO）及与左键重复的动作（如打开箱子、拾取掉落物），实现左键原操作与右键落子同时显示。
+- 调整落子后摇与按住连发：普通落子改为第 7 帧执行、第 11 帧解锁或无缝连发；「天下劫」保持第 0 帧瞬发、第 4 帧解锁、按住右键至第 6 帧连发。
+- 修复开启延迟补偿时按住右键落子并移动导致角色抢跑后闪回的问题。
+---
+- Improved Nianzi Sword right-click detection in normal mode: excluded WALKTO and actions duplicating the left-click action (such as opening containers or picking up items) so the original left-click action and right-click placement display together.
+- Adjusted placement recovery and hold-to-repeat: normal placement now executes on frame 7 and unlocks or repeats on frame 11; World Endgame remains frame-0 instant, unlocking on frame 4 or repeating on frame 6 while held.
+- Fixed rubber-banding/snap-back when holding right-click to place stones while moving with lag compensation enabled.
+
 ## v1.1.12 (2026-12-19)
 
 - 调整手持拈子剑的右键优先级：普通模式下让位给容器、门、骑牛、配方交流等真实右键交互，仅在无动作或仅有检查时兜底落子；「天下劫」期间仍强制优先落子。
